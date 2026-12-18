@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f7f9"/>
+  <title>TKN Mini Factory</title>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="39" height="39" fill="currentColor" aria-hidden="true">
+        <path d="M20 1 37.4 10.4 20 20 2.6 10.4zM2 13.3l7.8 4.3V26l3.1 1.7v-8.4l5.7 3.1v16.1L2 29.4zM21.4 22.4l16.6-9.1v7.1l-10.4 5.7v3.2L38 23.6v5.8l-16.6 9.1z"/>
+      </svg>
+      <h1>TKN Mini Factory</h1>
+    </div>
+    <div class="actions">
+      <div id="lighting">
+        <button id="clock" aria-expanded="false" aria-controls="timePanel"></button>
+        <section id="timePanel" class="panel" hidden></section>
+      </div>
+      <div class="toggles"></div>
+      <div class="languages"></div>
+      <button id="org"></button>
+    </div>
+  </header>
+  <main>
+    <div id="stage"></div>
+    <div id="labels"></div>
+    <aside id="menu" class="panel"></aside>
+    <button id="expand" class="panel icon" aria-expanded="false"></button>
+    <section class="panel" id="detail" hidden></section>
+    <div id="tools"></div>
+    <nav class="views panel"></nav>
+    <div id="loading"></div>
+  </main>
+  <dialog id="modal"></dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

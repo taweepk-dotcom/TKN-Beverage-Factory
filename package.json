@@ -1,0 +1,24 @@
+{
+  "name": "tkn-mini-factory",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.2.6",
+    "@react-three/fiber": "^9.8.2",
+    "lucide": "^0.544.0",
+    "react": "19.2",
+    "react-dom": "19.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.2.2",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}
