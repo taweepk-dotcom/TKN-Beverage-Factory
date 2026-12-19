@@ -444,13 +444,24 @@ def packing():
         (-.43,2,1.83,2.15,'sealer','Shrink tunnel'),
         (2.56,2.14,2,2.73,'cartoner','Case former')]):
         group(key,'P0%d | '%(i+1)+title,(9+x,0,1.36))
-        box('Cabinet carcass',(0,.495,0),(w-.043,.696,d-.082),cast,.032)
+        box('Recessed plinth',(0,.184,0),(w-.135,.093,d-.14),dark,.018)
+        box('Cabinet carcass',(0,.515,0),(w-.043,.632,d-.082),cast,.032)
         box('Drip tray',(0,.848,0),(w+.023,.068,d+.024),bright,.017)
         for s in sides:
             u=s*(w/2-.064)
             box('Brushed access panel',(s*w*.249,.491,d/2-.018),(w*.484,.646,.053),steel,.012)
             box('Inset pull',(s*.109,.528,d/2+.018),(.048,.194,.032),dark,.009)
-            for j in range(5):box('Intake louvre',(s*w*.313,.268+j*.038,d/2+.012),(.394,.015,.014),gray)
+            for j in range(7):box('Drive ventilation',(u+s*.066,.31+j*.04,-.49),(.035,.019,.54),gray)
+            for y in [.267,.731]:
+                cyl('Flush latch',(s*(w/2-.153),y,d/2+.019),.026,.023,bright,Z,8)
+            box('Door gasket',(0,.49,s*d/2),(.025,.652,.025),dark)
+            box('Window sill',(0,.924,s*(d/2-.05)),(w,.085,.104),cast,.008)
+            if i!=2:
+                box('Transfer window',(u,(1.72+h)/2,0),(.018,h-1.72,d-.18),glazing)
+                box('Conveyor portal header',(u,1.72,0),(.069,.056,d-.13),steel)
+                for k in sides:
+                    box('Side splash shield',(u,1.31,k*(d/4+.257)),(.018,.74,d/2-.637),glazing)
+                    box('Guard interlock',(u,1.82,k*(d/2-.147)),(.135,.163,.073),dark,.01)
             for k in sides:
                 z=k*(d/2-.06)
                 cyl('Rubber isolator',(u,.063,z),.099,.079,dark)
@@ -462,11 +473,15 @@ def packing():
             box('Lintel',(0,h-.056,s*(d/2-.051)),(w,.112,.111),steel,.009)
             box('Crossmember',(u,h-.055,0),(.112,.11,d-.143),steel,.009)
             box('Safety glass',(0,(h+.79)/2,s*(d/2-.042)),(w-.126,h-.977,.022),glazing)
-            if i!=2:
+            if i in (1,3):
                 box('Split sash',(0,(h+.79)/2,s*d/2),(.026,h-.954,.03),cast)
                 sweep('Guard pull',[(s*.093,1.711,d/2),(s*.093,1.711,d/2+.091),(s*.093,1.338,d/2+.091),(s*.093,1.338,d/2)],.022,dark,.043,8)
-            else:
+            elif i==2:
                 box('Tunnel bulkhead',(u,1.978,0),(.155,.304,d-.154),steel,.023)
+                box('Thermal liner',(u,1.732,0),(.106,.123,1.19),dark,.012)
+                for lane in sides:
+                    for j in range(4):
+                        box('Silicone strip curtain',(u,.5*(1.67+.967),lane*(.414+j*.054)),(.035,.703,.052),red)
                 for k in sides:box('Heater housing',(u,1.424,k*.717),(.196,1.132,.302),steel,.026)
         box('Task lighting',(0,h-.127,.535),(w*.773,.042,.06),cove)
         if i in (1,3):
@@ -474,6 +489,13 @@ def packing():
             for j,m in enumerate([green,amber,red]):cyl('Stack light',(.72,h+.303+j*.087,-.807),.058,.077,m)
             cyl('Beacon cap',(.72,h+.525,-.807),.064,.035,dark)
         if i==0:
+            for k in range(3):
+                z=(k-1)*.216
+                sweep('Sanitary return bend',[(-.943,2.58,z),(-.943,3.145,z),(-.352,3.145,z),(-.352,3.018,z)],.035,bright,.083)
+                cyl('Tri clamp',(-.943,2.921,z),.065,.04,cast)
+            cyl('Rotary table guide',(0,.916,0),.831,.036,steel,Y,48)
+            for s in sides:
+                box('Inspection latch',(s*.907,1.739,1.008),(.065,.338,.069),dark,.012)
             cyl('Surge bowl',(0,2.862,0),.505,.327,steel,Y,40)
             for y in [2.744,3.029]:cyl('Lid flange',(0,y,0),.531,.056,bright,Y,40)
             for k in range(12):
@@ -485,6 +507,13 @@ def packing():
                 collar((-1.681,3.246,z),X,.061,teal if s<0 else amber)
                 cyl('Wall penetration',(-2.222,3.246,z),.138,.075,bright,X)
         if i==1:
+            for j in range(3):
+                z=(j-1)*.245
+                cyl('Lane guide shaft',(-.19,2.398,z),.024,1.42,steel,X)
+                box('Metering head',(-.54,2.26,z),(.195,.213,.143),cast,.017)
+                cyl('Pick spindle',(-.54,2.044,z),.027,.251,bright)
+            for j in range(7):
+                box('Cable carrier',(.343,2.422-j*.068,-.391),(.12,.062,.124),black,.009)
             for s in sides:
                 cyl('Drive guide',(0,2.293,s*.551),.048,1.892,bright,X)
                 box('Slide block',(0,2.311,s*.551),(.436,.161,.193),cast,.014)
@@ -494,12 +523,21 @@ def packing():
             box('Pressure bar',(0,1.792,0),(1.571,.12,.633),steel,.025)
             for j in range(5):box('Contact shoe',((j-2)*.293,1.712,0),(.184,.056,.432),black)
         if i==2:
-            box('Insulated lid',(0,2.149,0),(2.043,.129,1.871),steel,.042)
+            box('Roof inspection glass',(0,2.148,0),(1.78,.042,1.59),glazing)
+            box('Extractor spine',(0,2.158,0),(2.04,.124,.464),steel,.02)
+            box('Operator fascia',(0,.823,.964),(2.004,.236,.217),steel,.024)
+            cyl('Emergency base',(-.724,.856,1.078),.088,.026,yellow,Z)
+            cyl('Mushroom stop',(-.724,.856,1.109),.058,.062,red,Z)
             for s in sides:
+                box('Rounded arch',(s*.906,1.988,0),(.229,.432,1.898),steel,.088)
+                for k in sides:
+                    box('Thermal jamb',(s*.906,1.369,k*.826),(.228,1.034,.244),steel,.037)
+                    box('Radiant strip',(s*.772,1.371,k*.646),(.036,.779,.032),heat)
                 box('Infrared rail',(0,1.803,s*.645),(1.735,.083,.056),heat)
                 cyl('Warning lens',(s*.634,2.287,0),.084,.15,red)
                 cyl('Beacon collar',(s*.634,2.226,0),.103,.04,cast)
-                for k in range(6):box('Cooling vent',(s*.61,2.217,-.396-k*.061),(.421,.015,.028),dark)
+                box('Exhaust cover',(s*.61,2.147,-.528),(.434,.054,.569),cast,.019)
+                for k in range(6):box('Cooling vent',(s*.61,2.176,-.396-k*.061),(.361,.015,.028),dark)
             cyl('Fan shoulder',(0,2.247,0),.212,.094,cast)
             cyl('Fan motor',(0,2.36,0),.134,.201,steel)
             for j in range(12):
@@ -507,6 +545,15 @@ def packing():
                 cyl('Fin',(.137*cos(a),2.36,.137*sin(a)),.015,.175,cast,n=6)
             cyl('Film roll',(0,1.897,-.63),.151,1.367,white,X)
         if i==3:
+            for x in [-.82,.82]:
+                cyl('Linear slide',(x,2.51,0),.036,1.775,bright,Z)
+                for k in sides:
+                    box('Recirculating bearing',(x,2.514,k*.486),(.166,.151,.174),steel,.012)
+                    cyl('Guide bolt',(x,2.603,k*.486),.029,.036,dark,Y,6)
+            for k in sides:
+                box('Case squaring shoe',(.605,1.35,k*.437),(.704,.301,.045),steel,.012)
+                cyl('Tuck actuator',(.615,1.35,k*.695),.057,.409,cast,Z)
+                box('Tape guard',(.331,2.23,k*.182),(.64,.463,.022),glazing)
             for s in sides:
                 box('Folding guide',(0,1.756,s*.477),(1.81,.069,.061),bright)
                 box('Carton rail',(0,2.482,s*.466),(1.944,.115,.113),cast,.011)
@@ -542,6 +589,13 @@ def packing():
         pivot.rotation_euler=(0,-pitch,yaw)
         rod('Forged arm',(.051,0,0),(length-.056,0,0),r,yellow,20,r*.728)
         for s in sides:
+            if key=='upper':
+                box('Cast shoulder cheek',(.876,0,s*.171),(1.515,.405,.095),yellow,.045)
+                box('Motor cooling grille',(.241,.011,s*.272),(.33,.231,.041),black,.015)
+                for j in range(5):box('Motor fin',(.241,.039*j-.067,s*.296),(.284,.016,.022),gray)
+            else:
+                cyl('Forearm drive collar',(.442,0,0),.186,.052,cast,X,24)
+                cyl('Servo cap',(.029,0,s*.294),.093,.065,red,Z)
             box('Stiffener',(length*.461,0,s*r*.714),(length*.842,r*.822,r*.263),yellow,.024)
             box('Service inset',(length*.512,0,s*r*.861),(length*.399,.043,.011),dark)
             for j in range(8):
@@ -565,6 +619,9 @@ def packing():
     for y,r,h,m in [(-.218,.151,.228,dark),(-.283,.177,.072,yellow),(-.344,.18,.071,bright)]:
         cyl('Tool adapter',(0,y,0),r,h,m)
     box('Vacuum manifold',(0,-.398,0),(.763,.064,.566),cast,.014)
+    for side in sides:
+        cyl('Tool beam',(0,-.362,side*.176),.023,.836,bright,X)
+        box('Gripper stop',(side*.376,-.423,0),(.034,.091,.559),steel)
     for s in sides:
         for k in sides:
             x,z=.28*s,.171*k
@@ -597,10 +654,31 @@ def native_studio():
         for k in range(4):
             box('Diffuser',(x+1.01*(k-1.5),4.363,-4.672),(.454,.178,.03),cast)
         box('LED',(x,3.908,-4.835),(4.081,.05,.088),cove)
-    for i,(x,label) in enumerate([(2.39,'FILLING'),(5.61,'PACKING'),(8.57,'SEALING'),(11.56,'CARTONING'),(15.54,'PALLETIZER')]):
+    for x in [.11,4.681,12.481,17.714]:
+        for y in [5.06,5.265]:box('I beam flange',(x,y,-2.32),(.24,.038,5.55),cast)
+        box('I beam web',(x,5.16,-2.32),(.041,.193,5.55),steel)
+    for z in [.34,.63]:box('Cable tray',(7.3,4.91,z),(14.4,.083,.043),cast)
+    for j in range(77):box('Tray rung',(.14+j*.188,4.913,.485),(.029,.03,.29),steel)
+    for x in [1.11,6.65,13.82]:
+        for h in [.43,.883]:cyl('Aisle rail',(x+1.42,h,4.966),.024,2.84,steel,X)
+        for j in range(3):
+            cyl('Rail post',(x+1.42*j,.45,4.966),.026,.9,steel)
+            cyl('Post base',(x+1.42*j,.034,4.966),.082,.058,cast)
+    box('Walkway',(8.91,.009,4.968),(17.65,.009,.06),yellow)
+    for x in [4.03,7.08,10.11]:
+        for j in range(6):rod('Diagonal hatch',(x-.53+j*.147,.015,2.645),(x-.196+j*.147,.015,3.109),.022,yellow,6)
+    for x,z in [(7.6,-3.91),(8.81,-3.91),(10.83,2.988)]:
+        for k in sides:box('Pallet stringer',(x+k*.394,.079,z),(.11,.156,.899),oak)
+        box('Deck',(x,.173,z),(1.094,.055,.93),ash)
+        for j in range(22):box('Flat case stock',(x,.225+j*.046,z),(.94,.043,.82),ash,.005)
+        for k in sides:box('Bundle strap',(x+k*.24,.71,z),(.017,1.022,.832),oak)
+    for i,(x,label) in enumerate([(2.39,'FILLING'),(5.61,'PACKING'),(8.57,'SEALING'),(11.56,'CARTONING'),(15.54,'ROBOTIC')]):
         z=-1.71 if i==4 else .48
         box('Station board',(x,3.922,z),(2.338,.579,.064),white,.016)
-        lettering('0%d   '%(i+1)+label,(x,3.924,z+.037),.239)
+        box('Station frame',(x,3.922,z-.036),(2.39,.632,.053),cast)
+        lettering('0%d'%(i+1),(x-.776,3.922,z+.037),.435,blue)
+        lettering(label,(x+.28,4.046,z+.037),.219)
+        lettering('PALLETIZER' if i==4 else 'MACHINE',(x+.28,3.811,z+.037),.219)
         for s in sides:rod('Suspension',(x+.814*s,4.2,z),(x+.814*s,4.81,z),.014,cast)
         box('Luminaire',(x,4.815,z),(2.18,.093,.308),steel)
         box('Task light',(x,4.751,z),(2.058,.039,.25),cove)
@@ -623,7 +701,7 @@ def native_studio():
         box('Aisle marking',(8.16,.007,1.36+k*1.748),(15.914,.009,.063),yellow)
     pet=material('Blue PET','a6d4ed','glass',.23)
     palette[pet][0].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.47
-    for x in [.465,1.062,1.659,2.256,2.853,3.45,4.047,4.644,6.954,9.932]:
+    for x in [.465,1.062,1.659,2.256,2.853,3.45,4.047,4.644,5.251,6.44,7.49,8.53,9.61,10.67]:
         for j in range(1 if x<5 else 3):
             for k in sides:
                 u=x+j*.257; z=1.36+k*.136
@@ -641,17 +719,33 @@ def native_studio():
         box('Case',(x,1.299,1.36),(.928,.667,.729),ash,.014)
         box('Tape',(x,1.301,1.36),(.935,.673,.115),oak)
         lettering(stamp,(x,1.234,1.728),.069)
-    for x in [3.21,6.476,9.456,12.491]:
-        box('HMI housing',(x,1.677,2.55),(.634,.538,.137),cast,.018)
-        box('HMI',(x,1.697,2.626),(.47,.319,.027),dark)
-        for j in range(3):box('Display panel',(x+(j-1)*.136,1.71,2.646),(.112,.198,.01),aqua)
-        cyl('HMI support',(x,1.207,2.534),.037,.523)
+    for x,y in [(3.21,1.677),(6.476,1.677),(8.88,.704),(12.324,.676)]:
+        box('HMI housing',(x,y,2.55),(.634,.538,.137),cast,.018)
+        box('HMI',(x,y+.052,2.626),(.47,.319,.027),dark)
+        for j in range(3):
+            box('Display panel',(x+(j-1)*.136,y+.055,2.646),(.112,.198,.01),aqua)
+            cyl('HMI control',(x+(j-1)*.176,y-.171,2.645),.044,.047,[green,dark,red][j],Z)
+        cyl('HMI support',(x,y-.47,2.534),.037,.523)
     for x in [13.366,17.244]:
         for z in [-1.96,.572]:box('Safety fence',(x,1.32,z),(.104,2.616,.109),yellow)
         for j in range(22):box('Mesh',(x,1.344,j*.116-1.921),(.016,2.42,.016),dark)
         for j in range(20):box('Mesh',(x,j*.124+.174,-.684),(.016,.016,2.533),dark)
     for j in range(7):box('Pallet board',(16.088,.16,-.56+(j-3)*.236),(2,.14,.17),oak)
-    for j in range(4):box('Case',(16.088+(j%2-.5)*.96,.566,-.56+(j//2-.5)*.76),(.928,.667,.729),ash,.017)
+    for j in range(8):
+        x,y,z=16.088+(j%2-.5)*.96,.566+(j//4)*.67,-.56+((j//2)%2-.5)*.76
+        box('Case',(x,y,z),(.928,.667,.729),ash,.009)
+        box('Kraft tape',(x,y,z),(.104,.671,.733),oak)
+        for k in range(11):
+            box('Case barcode',(x+.227+k*.014,y-.226,z+.367),(.009 if k%3 else .004,.074,.002),dark)
+    for j in range(34):
+        box('Rear welded mesh',(13.41+j*.114,1.33,-1.96),(.014,2.41,.014),dark)
+    for j in range(21):box('Rear wire',(15.3,.124+j*.121,-1.96),(3.88,.013,.013),dark)
+    for h in [.133,2.539]:box('Rear guard rail',(15.3,h,-1.96),(3.88,.065,.054),dark)
+    for x in [1.04,1.94]:
+        box('Double door MCC',(x,1.315,-4.69),(.885,2.523,.737),ivory,.021)
+        box('Cabinet lever',(x+.295,1.245,-4.297),(.038,.318,.043),dark)
+        for j in range(8):box('Grille',(x,.307+j*.034,-4.317),(.453,.016,.012),gray)
+        for j,m in enumerate([red,green,amber]):cyl('Pilot light',(x-.145+j*.131,1.794,-4.297),.029,.053,m,Z)
     tanks=bpy.data.collections.new('Vessel | 6000 L')
     with bpy.data.libraries.load(str(project/'mixer'/'MixingTank_6000L.blend')) as (src,dst):
         dst.collections=[c for c in src.collections if c.startswith(('01_','02_','03_','04_','05_','06_'))]
@@ -663,6 +757,8 @@ def native_studio():
             inst.location=xyz((x,.006,z));collection.objects.link(inst)
     scene.world=bpy.data.worlds.new('Soft daylight')
     scene.world.color=(.5,.55,.61)
+    backdrop=box('Studio ground',(0,-.228,0),(180,.04,180),white)
+    backdrop.visible_shadow=False
     def aim(o,target):
         o.rotation_euler=(xyz(target)-o.location).to_track_quat('-Z','Y').to_euler()
     for x in [-15,-6,3,12]:
@@ -679,7 +775,7 @@ def native_studio():
         return ob
     scene.camera=camera('Production floor',(9,24,50),(0,1.51,0),39.2)
     camera('SCADA',(-5.753,5.31,9),(-5.111,1.735,.61),9.56)
-    camera('Packing',(14.662,10.646,19.24),(8.92,1.791,.12),19.32)
+    camera('Packing',(17.62,11.51,19.24),(8.62,2.22,.12),22.41)
     camera('Filler',(4.162,4.51,10),(2.409,1.562,1.44),7.386)
     camera('CartonCoder',(15.31,3.26,9),(13.18,1.017,1.54),4.42)
     camera('Piping',(-11.59,19.84,13.26),(-9,2.1,-.721),22.05)

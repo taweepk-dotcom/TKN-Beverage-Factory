@@ -146,6 +146,12 @@ main:has(#loading) #labels{visibility:hidden}
 dialog.interiorPhoto{width:fit-content;max-width:96vw;padding:12px}
 .interiorPhoto .heading{border:0;margin:0;padding:0 0 8px 4px}
 .interiorPhoto img{display:block;max-width:calc(96vw - 26px);max-height:calc(94dvh - 68px);border-radius:8px}
+.stationMap{position:relative;width:fit-content;margin:auto}
+.stationMap img{width:min(2688px,calc(96vw - 26px),calc((94dvh - 130px)*16/9));height:auto}
+.stationMap button{position:absolute;cursor:zoom-in}
+.stationMap button:is(:hover,:focus-visible){background:#0e7c8612;outline:2px solid var(--accent)}
+.packingActions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 0;color:var(--muted);font-size:13px}
+.packingActions button{background:var(--accent);color:white;padding:8px 14px;white-space:nowrap}
 #returnMix{padding:7px;color:var(--accent);margin-right:auto}
 #detail .equipment{border-top:1px solid var(--edge);padding:14px 6px 5px}
 .equipment strong{display:flex;align-items:center;gap:10px;font-size:27px;letter-spacing:-.04em}

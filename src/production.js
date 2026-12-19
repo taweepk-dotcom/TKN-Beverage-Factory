@@ -37,6 +37,8 @@ export function productionAssets(bytes,steel){
     lit:new T.MeshBasicMaterial({vertexColors:true})
   }
   const assemblies=new Map()
+  const station={filler:'fill',carousel:'fill',collator:'collate',sealer:'seal',cartoner:'case',
+    robot:'pallet',turret:'pallet',upper:'pallet',fore:'pallet',wrist:'pallet',vacuum:'pallet'}
   for(const [name,finish,n,m] of header.meshes){
     const positions=new Float32Array(n*3), normals=new Float32Array(n*3), colors=new Float32Array(n*3)
     for(let i=0;i<n;i++,offset+=10){
@@ -50,6 +52,7 @@ export function productionAssets(bytes,steel){
     for(let i=0;i<m;i++,offset+=2)indices[i]=view.getUint16(offset,true)
     const geometry=new T.BufferGeometry()
     geometry.name='TKN/'+name+'/'+finish
+    if(station[name])geometry.userData.inspection=station[name]
     if(name==='infeed'||name==='bottleCoder')geometry.userData.inspection='bottleCoder'
     if(name==='outfeed'||name==='cartonCoder')geometry.userData.inspection=name
     geometry.setAttribute('position',new T.BufferAttribute(positions,3))

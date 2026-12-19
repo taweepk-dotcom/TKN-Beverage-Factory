@@ -8,7 +8,7 @@ import {languages,translator} from './i18n'
 import {viewport} from './view.jsx'
 import {inspections} from './production.js'
 import scadaURL from '../TKN-SCADA-Control-Room.png?inline'
-import packingURL from '../TKN mini Factory Packing Line.jpeg?inline'
+import packingURL from '../Packing Machines.jpeg?inline'
 import welcomeURL from '../blender/Welcome.png?inline'
 
 const interiors={1:{title:'packingLine',url:packingURL},2:{title:'controlRoom',url:scadaURL},5:{title:'lobbyView',url:welcomeURL}}
@@ -419,7 +419,18 @@ function showInterior(inside){
 const actions={
   interior(){
     const {title,url}=interiors[state.id]
-    modal('interiorPhoto',title,'<img>')
+    if(state.id===1){
+      // Percent bounds include each hanging sign and the machine below it.
+      const bounds=[[13,27,13,32],[28,33,12,31],[42,38,13,32],[57,44,14,32],[72,44,20,33]]
+      const targets=bounds.map(([x,y,w,h],i)=>{
+        const [key]=inspections[1][i]
+        const name=`0${i+1} · ${t(key)} · ${t('view')}`
+        return `<button data-station="${key}" title="${name}" aria-label="${name}"
+          style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></button>`
+      }).join('')
+      modal('interiorPhoto packingPhoto',title,`<div class="stationMap"><img>${targets}</div>
+        <div class="packingActions"><span>${t('selectStation')}</span><button data-station="">${icon('Box')}${t('view')}</button></div>`)
+    }else modal('interiorPhoto',title,'<img>')
     const photo=dialog.querySelector('img')
     photo.alt=t(title)
     photo.src=url
@@ -478,6 +489,11 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button')
   if(!el)return
   const ds=el.dataset
+  if(ds.station!==undefined){
+    dialog.close()
+    focusEquipment(ds.station)
+    return
+  }
   if(ds.rate){speed=+ds.rate;view?.rate(speed);menu();decorate();return}
   if(ds.track){view?.track(ds.track);state.follow=true;render(true);return}
   if(ds.trip){
@@ -516,6 +532,7 @@ window.addEventListener('keydown',e=>{
   if(dialog.open||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.key==='Escape'&&!timePanel.hidden){actions.closeClock();return}
   if(e.target.id==='timeSlider')return
+  if(e.key==='Escape'&&state.id===1&&state.equipment)return focusEquipment('')
   if(e.key==='Escape')state.inspect||state.equipment?choose(state.id):floor(0)
   if(e.key==='Home')reset()
   if(e.key==='+'||e.key==='=')actions.plus()

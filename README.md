@@ -42,7 +42,7 @@ Select **Packing Machines** or press **2** to isolate the animated packing line.
 
 Click either small date coder or either filler conveyor in the packing view to inspect it. The **3D View** menu also offers close-ups of the [filler infeed and outfeed](blender/Filler.png) and [carton date coder](blender/CartonCoder.png). DC 01 marks each pair of empty bottles on the twin-lane infeed. The separate outfeed carries filled bottles to the packer. DC 02 marks each taped case on the rollers before palletizing. Both coders use the local date when the app opens. The green lamp flashes amber during printing.
 
-Click a machine or **Beverage Packing Line** to see the [original packing line reference](TKN%20mini%20Factory%20Packing%20Line.jpeg), embedded in the offline app. The 3D hall is scaled to the department footprint. Press **Escape** to close the image, then **Escape** again to restore the factory.
+Choose **Packing Machines** for the animated Blender equipment. Click a machine for its 3D close-up and press **Escape** to step back. **Beverage Packing Line** opens the [reference photo](Packing%20Machines.jpeg) with five clickable stations.
 
 The remote SCADA displays and tank gauges share one simulation clock with the agitators, forklift, conveyor and server lights. The green warehouse aisle has separate racks for raw materials (RM), packaging materials (PM) and finished goods (FG).
 

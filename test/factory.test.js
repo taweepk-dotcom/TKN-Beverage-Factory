@@ -57,6 +57,14 @@ test('the reception counter faces the entry, with a clear aisle and independent 
   assert.deepEqual(objects.map(o=>o.visible),previous)
 })
 
+test('all five Blender stations expose their 3D inspection views',()=>{
+  for(const [part,key] of Object.entries({filler:'fill',collator:'collate',sealer:'seal',cartoner:'case',upper:'pallet'})){
+    const meshes=factory.pickables.filter(m=>m.geometry.name.startsWith('TKN/'+part+'/'))
+    assert.ok(meshes.length,part)
+    for(const m of meshes)assert.equal(m.geometry.userData.inspection,key)
+  }
+})
+
 test('Blender assemblies are grounded and the two process lines meet the filling machine at the partition',()=>{
   factory.animate(0)
   const parts=factory.floors[0].children.filter(m=>m.geometry?.name.startsWith('TKN/'))

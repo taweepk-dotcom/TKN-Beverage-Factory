@@ -39,6 +39,7 @@ const translations = {
   warehouse:['Warehouse','คลังสินค้า','仓库'],
   packing:['Packing Machines','เครื่องจักรบรรจุ','包装设备'],
   packingLine:['Beverage Packing Line','สายการบรรจุเครื่องดื่ม','饮料包装线'],
+  selectStation:['Select a machine to inspect it in 3D.','เลือกเครื่องจักรเพื่อดูแบบ 3 มิติ','选择设备查看三维细节。'],
   mixing:['Mixing (SCADA)','กระบวนการผสม (SCADA)','混合工艺 (SCADA)'],
   engineering:['Engineering','วิศวกรรม','工程部'],
   procurement:['Procurement','จัดซื้อ','采购部'],

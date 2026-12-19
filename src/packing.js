@@ -375,7 +375,7 @@ export function addPackingLine({at,box,soft,drum,pipe,sphere,ao,sign,texture,sig
       [-.43,2,1.83,'sealer'],[2.56,2.14,2,'cartoner']]){
       asset(key,x)
       ao(x,0,w*1.52,d*1.69,.034)
-      hmi(x+w*.5-.12,(key==='sealer'||key==='cartoner') ? .725 : 1.712,d/2+.158)
+      hmi(x+(key==='sealer'?.31:w*.5-.12),(key==='sealer'||key==='cartoner') ? .725 : 1.712,d/2+.158)
     }
     animateGroup((m,t)=>m.makeRotationY(t*.57).setPosition(-6.61,0,0),()=>asset('carousel'))
     // Collation guides converge around a two-by-three pack.
