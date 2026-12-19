@@ -3,7 +3,7 @@ import {createElement, Sun,Sunrise,Sunset,Moon,ChevronDown,Clock3,Box,Grid2X2,Ne
   PanelLeftOpen,Tag,Waypoints,Scan,Plus,Minus, Warehouse,Package,FlaskConical,Wrench,
   ShoppingCart,UsersRound,Landmark,Monitor,Presentation,ChevronLeft,ChevronRight,X,ArrowLeft,MoveUpRight,
   Layers,Pause,Play,Building2,Map as MapIcon,Truck,LocateFixed,FastForward,ChevronRight as Next} from 'lucide'
-import {departments,executives,spaces,mezzanine,meetingRoom,meetingSeats} from './departments'
+import {departments,executives,management,reportingPath,spaces,mezzanine,meetingRoom,meetingSeats} from './departments'
 import {languages,translator} from './i18n'
 import {viewport} from './view.jsx'
 import {inspections} from './production.js'
@@ -154,22 +154,27 @@ function menu(){
       <span class="tile">${icon(d.icon)}</span><span>${t(d.name)}${d===meetingRoom?`<em>${meetingSeats.length} ${t('seatUnit')}</em>`:''}</span><small>L${d.level}</small></button>`).join('')}</div>
     <button id="status" class="${playing?'running':''}"><i></i>${t(playing?'online':'paused')}${icon(playing?'Pause':'Play')}</button>`
 }
-const ancestors={ceo:'chairman',cfo:'ceo',cmo:'ceo',cto:'ceo',director:'ceo',manager:'director',assistant:'manager',
-  supervisor:'assistant',leader:'supervisor',officer:'supervisor',specialist:'supervisor',operators:'leader',staff:'leader'}
 function node(key){
   return `<button data-role="${key}">${t(key)}</button>`
 }
-const execChart=()=>`<div class="exec">${node('chairman')}${node('ceo')}<div class="branches">${executives.slice(2).map(node).join('')}</div></div>`
+const execChart=()=>`<div class="exec">${node('chairman')}${node('ceo')}<div class="branches">${management.map(({key})=>node(key)).join('')}</div></div>`
+function managerLink(d){
+  const offset=management.findIndex(group=>group.key===d.reportsTo)-1.5
+  return `<div class="elbow" style="width:calc((100% + 5px) * ${Math.abs(offset)/4});transform:scaleX(${Math.sign(offset)})"></div>`
+}
 const team=()=>`<div class="chain">${node('manager')}${node('assistant')}${node('supervisor')}
     <div class="branches">${['leader','officer','specialist'].map(node).join('')}</div>
     <div class="workers">${node('operators')}${node('staff')}</div></div>`
-function highlight(){
-  const path=new Set()
-  for(let key=role;key;key=ancestors[key])path.add(key)
-  document.querySelectorAll('[data-role]').forEach(el=>{
+function highlight(root=dialog.open?dialog:document){
+  const path=new Set(reportingPath(departments[chartRoom],role))
+  root.querySelectorAll('[data-role]').forEach(el=>{
     el.classList.toggle('inPath',path.has(el.dataset.role))
     el.setAttribute('aria-pressed',String(el.dataset.role===role))
   })
+  if(state.lines&&root!==dialog){
+    const selected=management.find(group=>group.key===role)
+    paths.forEach(path=>path.classList.toggle('muted',!!selected&&path.dataset.parent!==role))
+  }
 }
 function renderDrawer(){
   detail.hidden=state.id===-1
@@ -200,7 +205,7 @@ function renderDrawer(){
   }
   detail.innerHTML=`<div class="heading"><button id="back">${icon('ArrowLeft')}${t('departments')}</button>${button('X','collapse','collapseDetail')}</div>
     <div class="title" style="--c:${d.color}"><span class="tile">${icon(d.icon)}</span>
-    <h2>${t(d.name)}</h2><small>L${d.level}</small></div>
+    <h2>${t(d.teamName)}</h2><small>L${d.level}</small></div>
     ${photo?`<button id="interior" aria-haspopup="dialog"><img alt="">${t(photo.title)}${icon('MoveUpRight')}</button>
       <label class="equipmentView">${icon('Box')}${t('view')}
         <select id="equipmentView"><option value="">${t('overview')}</option>
@@ -208,21 +213,24 @@ function renderDrawer(){
         </select>
       </label>`:''}
     ${d.id===2?`<button id="inspectMixer">${icon('FlaskConical')}${t('inspectMixer')} · 6,000 L ${icon('MoveUpRight')}</button>`:''}
-    <div class="scroll">${execChart()}<div class="elbow"></div>${team()}<p>${t('choose')}</p></div>
+    <div class="scroll">${execChart()}${managerLink(d)}${team()}<p>${t('choose')}</p></div>
     <div class="detailFoot">${button('ChevronLeft','prev','prev')}<button id="fullChart">${icon('Network')}${t('chart')}</button>${button('ChevronRight','next','next')}</div>`
   if(photo)$('#interior img').src=photo.url
 }
 function modal(type,title,content){
   dialog.className=type
   dialog.innerHTML=`<div class="heading"><h2>${t(title)}</h2>${button('X','close','close')}</div>${content}`
-  decorate();highlight()
+  decorate();highlight(dialog)
   if(!dialog.open)dialog.showModal()
 }
 function org(){
   const d=departments[chartRoom]
+  const cards=management.map(({key,teams})=>`<div class="reports" style="--count:${teams.length}" role="group" aria-label="${t('reportsTo')} ${t(key)}">
+    ${teams.map(a=>`<button style="--c:${a.color}" data-dept="${a.id}" aria-pressed="${a===d}">${icon(a.icon)}${t(a.teamName)}<small>${t('manager')}<span> · ${t(key)}</span></small></button>`).join('')}
+  </div>`).join('')
   modal('chart','chart',`${execChart()}
-    <div class="managers">${departments.map(a=>`<button style="--c:${a.color}" data-dept="${a.id}" aria-pressed="${a===d}">${icon(a.icon)}${t(a.name)}<small>${t('manager')}</small></button>`).join('')}</div>
-    <div class="branchDetail"><button id="visit">${t(d.name)}${icon('MoveUpRight')}</button>${team()}</div><p>${t('choose')}</p>`)
+    <div class="managers">${cards}</div>
+    <div class="branchDetail"><button id="visit">${t(d.teamName)}${icon('MoveUpRight')}</button><div class="reportingTo">${t('reportsTo')} <b>${t(d.reportsTo)}</b></div>${team()}</div><p>${t('choose')}</p>`)
 }
 function help(){
   modal('help','help',`<p>${t('instructions')}</p><dl>
@@ -246,13 +254,16 @@ function renderLabels(){
   }
   labels.innerHTML=`<svg id="links" aria-hidden="true"></svg><div id="leaders">${execChart()}</div>`+
     [...spaces.map(d=>d.name),'bridge',...executives].map((key,i)=>{
-      const d=spaces[i]
+      const d=spaces[i],boss=state.lines&&d?.reportsTo
+      const title=t(boss?d.teamName:key)
+      const label=boss?`${title} ${t('manager')}, ${t('reportsTo')} ${t(boss)}`:title
       return `<button class="marker" ${d?'data-room="'+i+'"':key==='bridge'?'data-floor="3"':'data-exec="'+key+'"'}
-        style="--c:${d?.color??'#0f2b46'}" aria-label="${t(key)}"><i></i><span><strong>${t(key)}</strong>${departments[i]?'<small>'+t('manager')+'</small>':''}</span></button>`
+        style="--c:${d?.color??'#0f2b46'}" aria-label="${label}"><i></i><span><strong>${title}</strong>${boss?`<small>${t('manager')} · ${t(boss)}</small>`:''}</span></button>`
     }).join('')
   markers=[...labels.querySelectorAll('.marker')]
-  paths=departments.map(()=>{
+  paths=departments.map(d=>{
     const path=document.createElementNS('http://www.w3.org/2000/svg','path')
+    path.dataset.parent=d.reportsTo
     $('#links').append(path);return path
   })
 }
@@ -292,10 +303,15 @@ function position(points,hover){
   }
   positions=points
   const width=labels.clientWidth,height=labels.clientHeight
-  let sx,sy
+  const origins={}
+  let sy=0
   if(state.lines){
-    const r=$('#leaders [data-role="director"]').getBoundingClientRect(),box=labels.getBoundingClientRect()
-    sx=r.left+r.width/2-box.left;sy=r.bottom-box.top
+    const box=labels.getBoundingClientRect()
+    for(const el of labels.querySelectorAll('#leaders .branches button')){
+      const r=el.getBoundingClientRect()
+      origins[el.dataset.role]=r.left+r.width/2-box.left
+      sy=r.bottom-box.top
+    }
   }
   const dims=markers.map(el=>[el.offsetWidth/2,el.offsetHeight])
   const gap=mobile.matches?15:21
@@ -347,6 +363,7 @@ function position(points,hover){
     }
     m.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-100%)`+(scale<1?` scaleX(${scale})`:'')
     if(state.lines&&i<departments.length){
+      const sx=origins[departments[i].reportsTo]
       paths[i].style.display=hide?'none':''
       const end=y-mh+2,mid=sy+Math.max(11,(end-sy)*.42)
       paths[i].setAttribute('d',`M${sx},${sy} C${sx},${mid} ${x},${mid-14} ${x},${end}`)
@@ -416,7 +433,7 @@ const actions={
   collapse(){collapsed=true;layout()},collapseDetail(){collapsed=true;layout()},expand(){collapsed=false;layout()},
   lines(){
     Object.assign(state,{lines:!state.lines,id:-1,floor:0})
-    if(state.lines)role='director'
+    if(state.lines)role='ceo'
     collapsed=compact.matches
     render(true)
   },
@@ -472,14 +489,27 @@ document.addEventListener('click',e=>{
   if(ds.room!==undefined)return choose(+ds.room)
   if(ds.floor!==undefined)return floor(+ds.floor)
   if(ds.lang)return language(ds.lang)
-  if(ds.role){role=ds.role;highlight();return}
-  if(ds.exec){role=ds.exec;org();return}
+  if(ds.role||ds.exec){
+    role=ds.role||ds.exec
+    const group=management.find(group=>group.key===role)
+    if(ds.exec||(dialog.open&&group&&departments[chartRoom].reportsTo!==role)){
+      if(group&&departments[chartRoom].reportsTo!==role)chartRoom=group.teams[0].id
+      org()
+      dialog.querySelector(`[data-role="${role}"]`).focus({preventScroll:true})
+    }else highlight()
+    return
+  }
   if(ds.dept!==undefined){
     chartRoom=+ds.dept;role='operators';org()
     dialog.querySelector('[data-dept][aria-pressed="true"]').focus({preventScroll:true})
     return
   }
   actions[el.id]?.()
+})
+dialog.addEventListener('close',()=>{
+  if(departments[state.id])chartRoom=state.id
+  role=state.lines?'ceo':'operators'
+  highlight()
 })
 document.addEventListener('fullscreenchange',()=>{controls();decorate()})
 window.addEventListener('keydown',e=>{

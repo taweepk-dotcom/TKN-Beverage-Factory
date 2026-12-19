@@ -26,6 +26,7 @@ The factory is an illustrative three-storey model based on the supplied brief. M
 - **EN**, **TH** and **ZH-CN** switch the interface and signs. The browser remembers the language when local storage is available.
 - Click a department, its label, or its sidebar row to focus on its floor. Keys **1–8** select the departments in sidebar order. Select any job title to highlight its reporting path. Operators and General Staff report through the Team Leader.
 - **Org Chart** lets you compare all eight teams. Choose a manager, then use the arrow beside the department name to visit.
+- Marketing & Procurement reports to the CMO, Finance & Accounting to the CFO, and IT to the CTO. The Director oversees Warehouse, Packing Machines, Mixing, Engineering and Human Resources. In the hierarchy overlay, select an executive to highlight their direct reports.
 - Left-drag to orbit, right-drag to pan, and scroll to zoom. On touchscreens use one finger to orbit or two to pan and pinch. **Home** resets the camera. **Escape** closes a dialog or returns to the overview.
 - Reduced-motion mode starts the simulation paused and makes camera changes immediate.
 

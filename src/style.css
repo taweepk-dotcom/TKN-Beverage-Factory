@@ -159,7 +159,7 @@ dialog.interiorPhoto{width:fit-content;max-width:96vw;padding:12px}
 .equipment dt{font-weight:500}
 .equipment dd{font-weight:700;margin:0}
 #mixerPlay{width:100%;margin:0 0 5px}
-.elbow{width:38%;margin-left:50%;height:24px;background:linear-gradient(#aabac8,#aabac8) center / 100% 1.5px no-repeat;position:relative}
+.elbow{margin-left:50%;height:24px;transform-origin:left;background:linear-gradient(#aabac8,#aabac8) center / 100% 1.5px no-repeat;position:relative}
 .elbow:after,.elbow:before{content:'';position:absolute;height:13px;width:1.5px;background:#aabac8}
 .elbow:before{right:0}
 .elbow:after{left:0;bottom:0}
@@ -182,23 +182,34 @@ dd{text-align:right;margin:0}
 .branches{grid-template-columns:repeat(3,1fr)}
 .exec .branches{grid-template-columns:repeat(4,1fr)}
 .workers{grid-template-columns:repeat(2,1fr);width:67%;margin-right:auto}
-.exec>button:after,.chain>button:not(:first-child):before,.branches button:before,.branches:before,.workers:before,.workers button:before,.branches:after,.workers:after,.managers:before,.managers:after,.managers button:before,.trail:after{content:'';background:#bfc6cf;position:absolute;left:50%;bottom:100%;width:1.5px;height:calc(var(--step) + 2px);transform:translateX(-50%)}
+.exec>button:after,.chain>button:not(:first-child):before,.branches button:before,.branches:before,.workers:before,.workers button:before,.branches:after,.workers:after,.reports:before,.reports:after,.managers button:before,.trail:after{content:'';background:#bfc6cf;position:absolute;left:50%;bottom:100%;width:1.5px;height:calc(var(--step) + 2px);transform:translateX(-50%)}
 .exec>button:first-child:after,.trail:after{bottom:auto;top:100%}
 .exec>button:nth-child(2):after{display:none}
-.branches button:before,.workers button:before,.managers button:before,.branches:after,.workers:after,.managers:after{height:calc(var(--step)/2 + 1px)}
-.branches:before,.workers:before,.managers:before{width:67%;height:1.5px;bottom:calc(100% + var(--step)/2)}
+.branches button:before,.workers button:before,.managers button:before,.branches:after,.workers:after,.reports:after{height:calc(var(--step)/2 + 1px)}
+.branches:before,.workers:before,.reports:before{width:67%;height:1.5px;bottom:calc(100% + var(--step)/2)}
 .exec .branches:before{width:76%}
 .workers:before{width:51%}
-.branches:after,.workers:after,.managers:after{bottom:calc(100% + var(--step)/2)}
+.branches:after,.workers:after,.reports:after{bottom:calc(100% + var(--step)/2)}
 .workers:after{left:24.6%}
-.managers{grid-template-columns:repeat(8,1fr);margin:var(--step) 0 13px;gap:8px}
-.managers:before{width:88%}
-.managers:after{left:calc(50% + 134px)}
+.managers{margin:var(--step) 0 13px;gap:0;grid-template-columns:repeat(8,minmax(0,1fr))}
+.reports{position:relative;display:grid;grid-column:span var(--count);grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.reports:before{width:calc(100% - 100% / var(--count))}
+.reports button{margin:0 4px;overflow-wrap:anywhere}
+.reports small span{display:none}
+@media(min-width:1001px){
+  .chart .exec{width:100%}
+  .chart .exec .branches{grid-template-columns:repeat(8,minmax(0,1fr));gap:0}
+  .chart .exec .branches button{justify-self:center;width:min(155px,calc(100% - 8px))}
+  .chart .exec .branches button:last-child{grid-column:span 5}
+  .chart .exec .branches:before{left:37.5%;width:62.5%}
+}
 .managers button{display:flex;flex-direction:column;gap:4px;position:relative;line-height:1.13;font-size:12px;border:1px solid var(--edge);padding:9px 2px;min-height:89px}
 .managers svg{color:var(--c)}
 .managers small{color:var(--muted);font-size:11px;font-weight:500}
 .managers button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,white)}
-.branchDetail{text-align:center}
+.branchDetail{text-align:center;border-top:1px solid var(--edge);padding-top:10px}
+.reportingTo{font-size:12px;color:var(--muted);margin-bottom:9px}
+.reportingTo b{color:var(--accent)}
 #visit{margin-bottom:7px;padding:3px 9px;font-weight:750}
 #visit svg{width:15px;height:15px;color:var(--c)}
 
@@ -207,7 +218,12 @@ dd{text-align:right;margin:0}
 .exec button[aria-pressed=true],.chain button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
 .exec button:hover,.chain button:hover{border-color:var(--accent)}
 #leaders .exec button{min-height:29px;box-shadow:0 2px 5px #12395814}
-#leaders .branches button:last-child{background:#fff1cf;border-color:var(--amber);color:#784d06}
+#leaders [data-role=cfo],#links [data-parent=cfo]{--line:#0e7c86}
+#leaders [data-role=cmo],#links [data-parent=cmo]{--line:#8075c9}
+#leaders [data-role=cto],#links [data-parent=cto]{--line:#5467c1}
+#links path{stroke:var(--line,var(--amber))}
+#leaders .branches button{border-bottom:3px solid var(--line,var(--amber))}
+#links .muted{opacity:.14}
 #leaders .exec button:before,#leaders .exec button:after,#leaders .branches:before,#leaders .branches:after{background:var(--amber)}
 #visit svg{color:var(--accent)}
 :lang(th) .exec .branches button{font-size:11px}
@@ -244,10 +260,11 @@ dd{text-align:right;margin:0}
   header{padding:0 13px}
   .toggles{gap:2px}
   .toggles button{width:34px}
-  .managers{grid-template-columns:repeat(4,1fr);border:1px solid #cdd3da;border-radius:11px;padding:5px;background:#f6f8fa}
-  .managers button{background:white}
-  .managers button:before,.managers:before{display:none}
-  .managers:after{bottom:100%;height:var(--step)}
+  .managers{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .reports{display:contents}
+  .managers button{background:white;margin:0}
+  .managers button:before,.reports:before,.reports:after{display:none}
+  .reports small span{display:inline}
   #tools .icon,#expand{width:39px;height:39px}
 }
 @media(max-width:760px){
@@ -288,9 +305,14 @@ dd{text-align:right;margin:0}
   dialog{padding:12px}
   .managers{gap:4px}
   .managers button{font-size:10px;min-width:0;overflow-wrap:anywhere}
-  .managers:after{left:calc(50% + min(133px,37.5%))}
+  .managers small{font-size:10px}
   .chain button{font-size:11px}
   .exec .branches button{font-size:10px}
+}
+@media(max-width:570px){
+  .managers{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .managers button{min-height:52px;padding:6px 4px;display:grid;grid-template-columns:22px 1fr;font-size:11px;text-align:left;gap:2px 5px}
+  .managers button svg{grid-row:span 2;justify-self:center}
 }
 @media(max-width:380px){
   .views button svg{display:none}

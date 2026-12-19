@@ -42,6 +42,8 @@ const translations = {
   mixing:['Mixing (SCADA)','กระบวนการผสม (SCADA)','混合工艺 (SCADA)'],
   engineering:['Engineering','วิศวกรรม','工程部'],
   procurement:['Procurement','จัดซื้อ','采购部'],
+  marketingProcurement:['Marketing & Procurement','การตลาดและจัดซื้อ','市场营销与采购部'],
+  reportsTo:['Reports to','รายงานต่อ','汇报给'],
   meeting:['Meeting Room','ห้องประชุม','会议室'],
   seatUnit:['seats','ที่นั่ง','个座位'],
   hr:['Human Resources','ทรัพยากรบุคคล','人力资源部'],

@@ -5,12 +5,26 @@ import {Matrix4, DynamicDrawUsage, Raycaster, Texture, Vector3} from 'three'
 import {makeFactory} from '../src/model.js'
 import {palletizerPose,productPosition,coders,printing,transfers} from '../src/packing.js'
 import {inspections} from '../src/production.js'
-import {departments, executives, meetingRoom, meetingSeats, mezzanine, spaces} from '../src/departments.js'
+import {departments, executives, management, reportingPath, meetingRoom, meetingSeats, mezzanine, spaces} from '../src/departments.js'
 import {languages, translator} from '../src/i18n.js'
 import {lanePose,roadNorth,cityPose,cityRouteLength,roadOutline} from '../src/road.js'
 import {lots} from '../src/estate.js'
 
 const scadaPhoto=new Texture()
+test('each manager reports to one executive and retains the chain to the Chairman',()=>{
+  const expected={procurement:'cmo',finance:'cfo',it:'cto',warehouse:'director',packing:'director',
+    mixing:'director',engineering:'director',hr:'director'}
+  assert.deepEqual(management.map(group=>group.key),['cfo','cmo','cto','director'])
+  assert.equal(management.flatMap(group=>group.teams).length,8)
+  for(const d of departments){
+    const boss=expected[d.name]
+    assert.deepEqual(management.filter(group=>group.teams.includes(d)).map(group=>group.key),[boss])
+    assert.deepEqual(reportingPath(d,'operators'),['operators','leader','supervisor','assistant','manager',boss,'ceo','chairman'])
+    assert.deepEqual(reportingPath(d,'manager'),['manager',boss,'ceo','chairman'])
+  }
+  assert.equal(translator('EN')(departments[4].teamName),'Marketing & Procurement')
+  assert.equal(meetingRoom.reportsTo,undefined)
+})
 // The geometry and animation transforms do not require a WebGL context.
 function fixture(){
   const ctx={createRadialGradient:()=>({addColorStop(){}})}
@@ -304,7 +318,7 @@ test('labels and textured signs resolve in every language',()=>{
     const check=key=>{assert.notEqual(t(key),key);return t(key)}
     for(const [key] of Object.values(inspections).flat())check(key)
     check('overview')
-    for(const key of [...spaces.map(d=>d.name),'seatUnit',...executives,'manager','supervisor','assistant','leader','officer','specialist','operators','staff',
+    for(const key of [...spaces.map(d=>d.name),'marketingProcurement','reportsTo','seatUnit',...executives,'manager','supervisor','assistant','leader','officer','specialist','operators','staff',
       'city','cargoPort','estate','lighting','localTime','previewTime','dawn','daylight','dusk','night','timeHelp'])check(key)
     const rendered=[]
     factory.translate(key=>{
