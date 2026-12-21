@@ -50,6 +50,8 @@ main:before{content:"";position:absolute;inset:0;background-image:radial-gradien
 #menu .heading{padding-bottom:7px}
 #floors,#rooms{display:grid;gap:3px}
 #floors button,#rooms button{justify-content:flex-start;min-height:42px;gap:10px;padding:4px 9px;text-align:left;font-size:14px;font-weight:600;color:#304356}
+#floors .valveStatus{margin-left:auto;padding:3px 7px;border-radius:7px;background:#ffdedc;color:#962c22}
+#floors .valveStatus[data-open=true]{background:#d4fae8;color:#075a43}
 #floors button b,.tile{width:30px;height:30px;display:grid;place-items:center;font-size:13px;letter-spacing:0;border-radius:8px;background:#edf2f6;flex:none}
 #floors button b svg,.tile svg{width:17px;height:17px;stroke-width:2.16}
 #floors button>svg{margin-left:auto;width:16px;opacity:.45}
@@ -136,8 +138,8 @@ main:has(#loading) #labels{visibility:hidden}
 .scroll p,.chart p{font-size:11px;text-align:center;color:#54677b;padding:10px 3px 0}
 .detailFoot{border-top:1px solid var(--edge);padding-top:8px;justify-content:space-between}
 #fullChart{background:#e0efef;color:#086772;padding:8px 14px}
-#inspectMixer,#mixerPlay{background:var(--accent);color:white;min-height:41px;padding:0 12px;margin:10px 0 0;font-size:13px;flex:none}
-#inspectMixer:hover,#mixerPlay:hover{background:#085a64}
+#inspectMixer,#mixerPlay,[data-station="cip"]{background:var(--accent);color:white;min-height:41px;padding:0 12px;margin:10px 0 0;font-size:13px;flex:none}
+#inspectMixer:hover,#mixerPlay:hover,[data-station="cip"]:hover{background:#085a64}
 #interior{flex:none;border:1px solid var(--edge);margin-top:10px;justify-content:space-between;padding:4px 10px 4px 4px;font-size:13px}
 #interior img{width:25%;aspect-ratio:16/9;border-radius:5px}
 #interior:hover{border-color:var(--accent);color:var(--accent)}
@@ -156,7 +158,7 @@ dialog.interiorPhoto{width:fit-content;max-width:96vw;padding:12px}
 #detail .equipment{border-top:1px solid var(--edge);padding:14px 6px 5px}
 .equipment strong{display:flex;align-items:center;gap:10px;font-size:27px;letter-spacing:-.04em}
 .equipment span{font-weight:700;letter-spacing:0;font-size:12px;background:#e6eef4;border-radius:7px;padding:4px 8px}
-.mixerMode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e5ecf1;padding:4px;border-radius:12px;margin:14px 0}
+.mixerMode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#e5ecf1;padding:4px;border-radius:12px;margin:14px 0}
 .mixerMode button{padding:8px 0;font-size:13px}
 .mixerMode [aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 2px 4px #1233}
 .equipment.scroll p{font-size:14px;text-align:left;line-height:1.55;padding:0}
@@ -403,6 +405,13 @@ dd{text-align:right;margin:0}
 #follow,#factoryMenu{font-size:13px;width:100%;height:38px}
 #follow{border:1px solid var(--edge);margin-top:16px}
 #factoryMenu{margin-top:9px;justify-content:flex-start;padding:0 8px}
+.plantLink{width:100%;min-height:38px;margin-top:5px;padding:5px 9px;justify-content:flex-start;background:#dcf4f1;color:#086766;font-size:13px;text-align:left}
+.plantLink svg{width:17px;flex:none}
+.plantLink svg:last-child:not(:first-child){margin-left:auto}
+.plantLink:hover{background:#bde9e4}
+.drainPanel p{font-size:13px;line-height:1.5;color:#42566a}
+.drainPanel .plantLink[aria-pressed=true]{background:var(--accent);color:white}
+.drainPanel #toggleDrain{margin-top:14px;justify-content:center;border:1px solid #8dcfc8}
 .marker.freight{background:var(--c);color:white;border:1px solid #ffffffaa;padding:4px 8px;gap:5px;border-radius:7px}
 .freight svg{width:15px;height:15px}
 .freight.below:before{top:auto;bottom:99%}

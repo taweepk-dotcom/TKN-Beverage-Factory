@@ -30,7 +30,7 @@ test('both EV circuits brake, enter on green, dwell at the bay and depart west',
   assert.ok(pose(2).x< -40&&pose(2).yaw>0)
   assert.ok(pose(59).x< -40&&pose(59).yaw<0)
   // The outbound truck takes the shared straight/right lane, next to the centre lines.
-  assert.ok(Math.abs(pose(49).x+25.64)<1e-6)
+  assert.ok(Math.abs(pose(49).x+34.64)<1e-6)
   for(const t of [30,31,35,39.99,40]){
     const p=pose(t)
     assert.ok(Math.abs(p.x-2.45*Math.sin(p.trailer))<1e-5)
@@ -49,7 +49,8 @@ test('both EV circuits brake, enter on green, dwell at the bay and depart west',
   let last=pose(0)
   for(let i=1;i<=6000;i++){
     const p=pose(i/100)
-    assert.ok(p.s>=last.s&&Math.hypot(p.x-last.x,p.z-last.z)<.066)
+    // Longer perimeter, same dock appointment. Peak speed stays below 7.6 m/s.
+    assert.ok(p.s>=last.s&&Math.hypot(p.x-last.x,p.z-last.z)<.076)
     assert.ok(Math.cos(p.yaw-last.yaw)>.9998&&Math.cos(p.trailer-last.trailer)>.9998)
     last=p
   }

@@ -21,9 +21,9 @@ test('the two approaches alternate with amber and all-red clearance',()=>{
 // each measurement to its own inbound lanes, before the vehicles turn.
 function approach({x,z,yaw},van){
   const front=van?2.09:1.8
-  if(x<-34&&z<1&&z>-4&&Math.sin(yaw)>.99)return ['city',-35.83-x-front]
-  if(x>-26.84&&x<-22&&z<-5&&Math.cos(yaw)>.99)return ['north',-7.89-z-front]
-  if(x<-26.84&&x>-32&&z>7&&Math.cos(yaw)<-.99)return ['south',z-9.89-front]
+  if(x<-43&&z<1&&z>-4&&Math.sin(yaw)>.99)return ['city',-44.83-x-front]
+  if(x>-35.84&&x<-31&&z<-5&&Math.cos(yaw)>.99)return ['north',-7.89-z-front]
+  if(x<-35.84&&x>-41&&z>7&&Math.cos(yaw)<-.99)return ['south',z-9.89-front]
   return []
 }
 

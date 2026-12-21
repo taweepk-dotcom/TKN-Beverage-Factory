@@ -7,6 +7,7 @@ import {departments,executives,management,reportingPath,spaces,mezzanine,meeting
 import {languages,translator} from './i18n'
 import {viewport} from './view.jsx'
 import {inspections} from './production.js'
+import {plantViews,valveTags,mixingDrainViews} from './estate.js'
 import scadaURL from '../TKN-SCADA-Control-Room.png?inline'
 import packingURL from '../Packing Machines.jpeg?inline'
 import welcomeURL from '../blender/Welcome.png?inline'
@@ -23,7 +24,8 @@ const $=s=>document.querySelector(s)
 const body=document.body, dialog=$('#modal'),detail=$('#detail'),labels=$('#labels')
 const compact=matchMedia('(max-width:1000px)')
 const mobile=matchMedia('(max-width:760px)')
-const state={floor:0,id:-1,top:false,exploded:false,lines:false,inspect:false,inside:false,estate:false,logistics:true,follow:false}
+const valveStates=new Map(valveTags.map(tag=>[tag,true]))
+const state={drainOpen:true,floor:0,id:-1,top:false,exploded:false,lines:false,inspect:false,inside:false,estate:false,logistics:true,follow:false}
 const codes=Object.keys(freightColors)
 let speed=2,simulation=474
 let saved
@@ -130,6 +132,9 @@ function updateDispatch(){
     row.querySelector('small').textContent=job.active?t(job.stage):t('scheduled')+' '+clockText(job.next)
   }
 }
+function plantLink(){
+  return `<button class="plantLink" data-plant="overview">${icon('Building2')}${t('wastewater')}${icon('ChevronRight')}</button>`
+}
 function dispatchMenu(){
   $('#menu').innerHTML=`<div id="dispatch">
     <div class="heading"><h2>${t('timelapse')}</h2>${button('PanelLeftClose','collapse','collapse')}</div>
@@ -141,14 +146,33 @@ function dispatchMenu(){
         <b>${code}</b><span>${t(code)}<small></small></span>${icon('FastForward')}</button>`).join('')}
     <button id="follow" aria-pressed="${state.follow}">${icon('LocateFixed')}${t('follow')}</button>
     <button id="factoryMenu">${icon('Building2')}${t('all')}${icon('ChevronRight')}</button>
+    ${plantLink()}
   </div>`
   updateDispatch()
 }
 function menu(){
   if(state.logistics)return dispatchMenu()
+  if(valveStates.has(state.plant)){
+    $('#menu').innerHTML=`<div class="heading"><h2>${t('processValves')}</h2>${button('PanelLeftClose','collapse','collapse')}</div>
+      <div id="floors">${valveTags.map(tag=>`<button data-plant="${tag}" aria-pressed="${state.plant===tag}">
+        <span>${tag} · ${t(tag)}</span><small class="valveStatus" data-open="${valveStates.get(tag)}">${t(valveStates.get(tag)?'valveOn':'valveOff')}</small></button>`).join('')}</div>
+      <button class="plantLink" id="togglePlantValve">${state.plant} · ${t(valveStates.get(state.plant)?'closeDrain':'openDrain')}</button>
+      <button class="plantLink" data-plant="overview">${icon('ArrowLeft')}${t('wastewater')}</button>`
+    return
+  }
+  if(state.plant){
+    $('#menu').innerHTML=`<div class="heading"><h2>${t('wastewater')}</h2>${button('PanelLeftClose','collapse','collapse')}</div>
+      <button class="plantLink" data-plant="${valveTags[0]}">${icon('Waypoints')}${t('processValves')}${icon('MoveUpRight')}</button>
+      <div id="floors">${Object.keys(plantViews).map((key,i)=>`<button data-plant="${key}" aria-pressed="${state.plant===key}">
+        <b>${i?String(i).padStart(2,'0'):icon('Building2')}</b>${t(key)}${icon('Next')}</button>`).join('')}</div>
+      ${state.plant==='drainValve'?'<button class="plantLink" id="toggleDrain">XV-101 · '+t(state.drainOpen?'closeDrain':'openDrain')+'</button>':''}
+      <button class="plantLink" id="plantBack">${icon('ArrowLeft')}${t('estate')}</button>`
+    return
+  }
   $('#menu').innerHTML=`<div class="heading"><h2>${t('levels')}</h2>${button('PanelLeftClose','collapse','collapse')}</div>
     <div id="floors">${floorKeys.map((key,i)=>`<button data-floor="${i}" aria-pressed="${state.floor===i}">
       <b>${i?'L'+i:icon('Building2')}</b><span>${t(key)}</span>${icon('Next')}</button>`).join('')}</div>
+    ${plantLink()}
     <div class="sub"><h2>${t('departments')}</h2><small>08</small></div>
     <div id="rooms">${spaces.map(d=>`<button data-room="${d.id}" class="${d===meetingRoom?'shared':''}" style="--c:${d.color}">
       <span class="tile">${icon(d.icon)}</span><span>${t(d.name)}${d===meetingRoom?`<em>${meetingSeats.length} ${t('seatUnit')}</em>`:''}</span><small>L${d.level}</small></button>`).join('')}</div>
@@ -192,12 +216,29 @@ function renderDrawer(){
     return
   }
   const photo=interiors[state.id]
+  const drainKeys=Object.keys(mixingDrainViews)
+  const drainView=d.id===2&&drainKeys.includes(state.equipment)
+  const drainOptions=d.id===2?`<optgroup label="${t('drainPiping')}">${drainKeys.map(key=>
+    `<option value="${key}" ${state.equipment===key?'selected':''}>${t(key)}</option>`).join('')}</optgroup>`:''
+  if(drainView){
+    detail.innerHTML=`<div class="heading"><button id="returnMix">${icon('ArrowLeft')}${t('mixing')}</button>${button('X','collapse','collapseDetail')}</div>
+      <div class="scroll drainPanel"><h2>${t('drainPiping')}</h2>
+      <label class="equipmentView">${icon('Waypoints')}${t('view')}
+        <select id="equipmentView"><option value="">${t('overview')}</option>${drainOptions}</select>
+      </label>
+      <p>${t('drainGuide')}</p>
+      ${drainKeys.map((key,i)=>`<button class="plantLink" data-station="${key}" aria-pressed="${state.equipment===key}">
+        ${i?'0'+i:icon('Waypoints')} ${t(key)}${icon('ChevronRight')}</button>`).join('')}
+      <button class="plantLink" id="toggleDrain">XV-101 · ${t(state.drainOpen?'closeDrain':'openDrain')}</button></div>`
+    return
+  }
   if(state.inspect){
     detail.innerHTML=`<div class="heading"><button id="returnMix">${icon('ArrowLeft')}${t('mixing')}</button>${button('X','close','exitMixer')}</div>
       <div class="scroll equipment"><h2>${t('vessel')}</h2><strong>6,000 L <span>SUS304</span></strong>
       <div class="mixerMode"><button id="exterior" aria-pressed="${!state.inside}">${t('exterior')}</button>
-      <button id="agitator" aria-pressed="${state.inside}">${t('agitator')}</button></div>
-      <p>${t(state.inside?'mixerInside':'mixerSkin')}</p>
+      <button id="agitator" aria-pressed="${state.inside&&!state.spraying}">${t('agitator')}</button>
+      <button id="sprayBalls" aria-pressed="${!!state.spraying}">${t('sprayBalls')}</button></div>
+      <p>${t(state.spraying?'sprayInfo':state.inside?'mixerInside':'mixerSkin')}</p>
       <dl>${[['diameter','1.80 m'],['straightHeight','2.50 m'],['thermalGap','50 mm']].map(([k,v])=>
           `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <button id="mixerPlay">${icon(playing?'Pause':'Play')}${t(playing?'pause':'play')}</button></div>`
@@ -210,9 +251,13 @@ function renderDrawer(){
       <label class="equipmentView">${icon('Box')}${t('view')}
         <select id="equipmentView"><option value="">${t('overview')}</option>
           ${inspections[d.id].map(([key],i)=>`<option value="${key}" ${state.equipment===key?'selected':''}>${d.id===1&&i<5?'0'+(i+1)+' · ':''}${t(key)}</option>`).join('')}
+          ${drainOptions}
         </select>
       </label>`:''}
-    ${d.id===2?`<button id="inspectMixer">${icon('FlaskConical')}${t('inspectMixer')} · 6,000 L ${icon('MoveUpRight')}</button>`:''}
+    ${d.id===2?`<button data-station="cip">${icon('Box')}${t('cip')}${icon('MoveUpRight')}</button>
+      <button class="plantLink" data-station="spraySupply">${icon('Waypoints')}${t('spraySupply')}${icon('MoveUpRight')}</button>
+      <button class="plantLink" data-station="drainRoute">${icon('Waypoints')}${t('drainPiping')}${icon('MoveUpRight')}</button>
+      <button id="inspectMixer">${icon('FlaskConical')}${t('inspectMixer')} · 6,000 L ${icon('MoveUpRight')}</button>`:''}
     <div class="scroll">${execChart()}${managerLink(d)}${team()}<p>${t('choose')}</p></div>
     <div class="detailFoot">${button('ChevronLeft','prev','prev')}<button id="fullChart">${icon('Network')}${t('chart')}</button>${button('ChevronRight','next','next')}</div>`
   if(photo)$('#interior img').src=photo.url
@@ -247,9 +292,10 @@ function renderLabels(){
     markers=[...labels.children]
     return
   }
-  if(state.estate){
-    labels.innerHTML='<button class="marker" data-floor="0"><i></i><strong>TKN Mini Factory</strong></button>'
-    markers=[labels.firstElementChild]
+  if(state.plant||state.estate){
+    labels.innerHTML=state.plant?'':`<button class="marker" data-floor="0"><i></i><strong>TKN Beverage Factory</strong></button>
+      <button class="marker" data-plant="overview" style="--c:#008b89"><i></i><strong>${t('wastewater')}</strong></button>`
+    markers=[...labels.children]
     return
   }
   labels.innerHTML=`<svg id="links" aria-hidden="true"></svg><div id="leaders">${execChart()}</div>`+
@@ -271,7 +317,7 @@ function renderLabels(){
 // stay on the projected rooms even when the labels are wider than the rooms.
 function mezzanineLabels(points,dims,width,height,gap){
   const row=new Map()
-  if(state.top||state.lines||state.estate||state.logistics||state.id>=0)return row
+  if(state.plant||state.top||state.lines||state.estate||state.logistics||state.id>=0)return row
   const rooms=mezzanine.map(d=>d.id).filter(i=>{
     const p=points[i]
     return p&&p[0]>=0&&p[0]<=width&&p[1]>=gap&&p[1]<=height+gap
@@ -371,6 +417,7 @@ function position(points,hover){
   })
 }
 function layout(){
+  if(state.floor||state.lines||state.exploded||state.estate||state.logistics)state.plant=null
   if(state.floor||state.top||state.lines||state.exploded||state.estate)state.logistics=false
   if(!state.logistics)state.follow=false
   if(body.classList.contains('logistics')!==state.logistics){
@@ -380,6 +427,7 @@ function layout(){
     view?.setTime(minutes)
   }
   if(state.id!==2)state.inspect=false
+  if(!state.inspect)state.spraying=false
   if(state.id<0||state.inspect)state.equipment=''
   if(state.floor||state.top||state.lines||state.exploded)state.estate=false
   body.classList.toggle('collapsed',collapsed)
@@ -399,22 +447,25 @@ function choose(id){
   Object.assign(state,{id,floor:spaces[id].level,lines:false,exploded:false,inspect:false,equipment:''})
   collapsed=false;render(true)
 }
-function floor(n,estate=false){
-  Object.assign(state,{id:-1,floor:n,lines:false,exploded:false,estate,logistics:false})
+function floor(n,estate=false,plant=null){
+  Object.assign(state,{id:-1,floor:n,lines:false,exploded:false,estate,logistics:false,plant})
   collapsed=compact.matches;render(true)
 }
 function reset(){state.top=false;floor(0)}
+function showPlant(key='overview'){state.top=false;floor(0,false,key)}
 function language(l){
   lang=l;t=translator(lang);document.documentElement.lang=lang
   try{localStorage.setItem('tkn.language',l)}catch{}
   initClock();view?.translate(t);render()
 }
 function togglePlay(){playing=!playing;view?.play(playing);render()}
-function showInterior(inside){
-  state.inside=inside
-  view.cutaway(inside)
+function showInterior(inside,spraying=false){
+  const reframe=state.spraying!==spraying
+  Object.assign(state,{inside,spraying})
+  if(reframe){state.top=false;render(true)}
+  else view.cutaway(inside)
   renderDrawer();decorate()
-  $(inside?'#agitator':'#exterior').focus({preventScroll:true})
+  $(spraying?'#sprayBalls':inside?'#agitator':'#exterior').focus({preventScroll:true})
 }
 const actions={
   interior(){
@@ -437,7 +488,7 @@ const actions={
   },
   inspectMixer(){Object.assign(state,{inspect:true,inside:false,top:false});render(true)},
   returnMix:()=>choose(2),exitMixer:()=>choose(2),
-  exterior:()=>showInterior(false),agitator:()=>showInterior(true),
+  exterior:()=>showInterior(false),agitator:()=>showInterior(true),sprayBalls:()=>showInterior(true,true),
   clock:()=>openClock(timePanel.hidden),
   closeClock(){openClock(false);clock.focus()},
   localTime:()=>updateTime(null),
@@ -456,6 +507,19 @@ const actions={
   tags(){tags=!tags;layout();controls();decorate();if(positions)position(positions)},
   perspective(){state.top=false;state.estate=false;state.logistics=false;render(true)},plan(){state.top=true;render(true)},
   estate(){state.top=false;floor(0,true)},
+  togglePlantValve(){
+    const tag=state.plant,open=!valveStates.get(tag)
+    valveStates.set(tag,open)
+    view.setPlantValve(tag,open)
+    menu();decorate()
+    $('#togglePlantValve').focus({preventScroll:true})
+  },
+  toggleDrain(){
+    state.drainOpen=!state.drainOpen
+    view.setDrainOpen(state.drainOpen)
+    $('#toggleDrain').textContent='XV-101 · '+t(state.drainOpen?'closeDrain':'openDrain')
+  },
+  plantBack(){actions.estate()},
   logistics(){
     Object.assign(state,{id:-1,floor:0,top:false,lines:false,exploded:false,estate:false,logistics:true,follow:false})
     collapsed=mobile.matches
@@ -473,9 +537,11 @@ const actions={
   back:()=>floor(0)
 }
 function focusEquipment(key){
+  const route=state.id===2&&(mixingDrainViews[state.equipment]||mixingDrainViews[key])
   state.equipment=key
-  $('#equipmentView').value=key
   state.top=false
+  if(route)return render(true)
+  $('#equipmentView').value=key
   controls();decorate();view?.fly(state)
 }
 detail.addEventListener('change',e=>{
@@ -489,6 +555,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('button')
   if(!el)return
   const ds=el.dataset
+  if(ds.plant)return showPlant(ds.plant)
   if(ds.station!==undefined){
     dialog.close()
     focusEquipment(ds.station)
@@ -543,6 +610,7 @@ compact.onchange=()=>{collapsed=compact.matches&&state.id===-1;layout()}
 $('#loading').textContent=t('loading')
 language(lang)
 viewport($('#stage'),{
+  onPlant:showPlant,
   onInterior:actions.interior,
   onEquipment:focusEquipment,
   onMinute(value){simulation=minutes=value;showTime()},

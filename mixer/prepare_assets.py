@@ -18,7 +18,9 @@ def export_web(path):
             continue
         skin = obj.users_collection[0] in (tank.collections[1],tank.collections[2])
         group = 'rotor' if obj.parent==tank.rotor else ('skin' if skin else 'frame')
-        if max(obj.dimensions)<.052 or obj.name.startswith('Grip_Rib'):
+        if obj.users_collection[0]==tank.collections[8]:
+            group='spray_'+obj.name[4]
+        elif max(obj.dimensions)<.052 or obj.name.startswith('Grip_Rib'):
             group += '_detail'
         vertices,indices = buckets.setdefault(group,({},[]))
         data = obj.data

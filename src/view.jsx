@@ -7,8 +7,12 @@ import { makeFactory } from './model.js'
 import { inspections } from './production.js'
 import { spaces, levels, meetingRoom } from './departments.js'
 import { roadNorth, roadOutline } from './road.js'
-import { estateOutline } from './estate.js'
+import { estateOutline, plantLot, plantViews, mixingDrainViews, valveViews } from './estate.js'
+import plantURL from './wastewater.bin?url&inline'
+import sprayURL from './spray.bin?url&inline'
+import drainURL from './drain.bin?url&inline'
 import { lightAt } from './lighting.js'
+import cipURL from './cip.bin?url&inline'
 import mixerURL from './mixer.bin?url&inline'
 import productionURL from './production.bin?url&inline'
 import receptionURL from './reception.bin?url&inline'
@@ -82,7 +86,7 @@ function DigitalTwin({start}){
     const scadaPhoto=new T.TextureLoader().load(scadaURL,()=>invalidate())
     scadaPhoto.colorSpace=T.SRGBColorSpace
     scadaPhoto.anisotropy=Math.min(8,gl.capabilities.getMaxAnisotropy())
-    return makeFactory(bytes(mixerURL),scadaPhoto,bytes(productionURL),bytes(receptionURL))
+    return makeFactory(bytes(mixerURL),scadaPhoto,bytes(productionURL),bytes(receptionURL),bytes(cipURL),bytes(plantURL),bytes(drainURL),bytes(sprayURL))
   },[gl,invalidate])
   const studio=useMemo(createStudio,[])
   const frame=useRef(null)
@@ -113,7 +117,7 @@ export function viewport(stage,callbacks){
   )
 }
 
-function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,ready},factory,studio,renderer,camera,invalidate){
+function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,onPlant,ready},factory,studio,renderer,camera,invalidate){
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
   const canvas=renderer.domElement
@@ -181,20 +185,25 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,r
     if(changed){lastLight=-1;simulate()}
     if(width!==overlay.clientWidth||height!==stage.clientHeight)size()
     const {floor,id,top,exploded,lines,inspect,inside,estate}=opts
+    const route=id===2&&mixingDrainViews[opts.equipment]
+    const plant=route?opts.equipment:opts.plant
     selected=id;visible=floor;plan=top
     const d=spaces[id]
     const preset=inspections[id]?.find(([key])=>key===opts.equipment)
-    const section=id===5?(preset?'reception':'hr'):id===1?'packing':preset?.[0]==='controlRoom'?'scada':preset?.[0]==='pumps'?'pumps':null
+    const section=id===5?(preset?'reception':'hr'):id===1?'packing':opts.equipment==='spraySupply'?'spraySupply':opts.equipment==='cip'?'cip':preset?.[0]==='controlRoom'?'scada':preset?.[0]==='pumps'?'pumps':null
     const portrait=width<550&&height>width*1.23
     // In plan view the upper storeys spread north, clear of the ground floor.
     const positions=floorPositions(top&&!floor,exploded)
     const moved=factory.floors.some((group,i)=>!group.position.equals(positions[i]))
-    factory.mixer.show(!!inspect,inside)
-    const surroundings=!d&&!lines&&!exploded&&(!floor||floor===1)&&(!top||floor===1)
+    factory.mixer.show(!!inspect,inside,opts.spraying)
+    const surroundings=plant||(!d&&!lines&&!exploded&&(!floor||floor===1)&&(!top||floor===1))
     factory.estate.group.visible=surroundings
+    factory.estate.plant.visible=plant!=='drainValve'
+    factory.estate.focusValve(!!valveViews[plant])
     studio.surroundings(surroundings)
-    factory.floors.forEach((group,i)=>{group.visible=!inspect&&(!floor||floor===i+1)})
-    factory.focusProduction(section)
+    const cutaway=plant==='drainRoute'||plant==='drainPump'
+    factory.floors.forEach((group,i)=>{group.visible=!inspect&&(!cutaway||i===0)&&(!floor||floor===i+1)})
+    factory.focusProduction(plant==='drainPump'?'drainPump':section)
     studio.ground.visible=factory.floors[0].visible
     studio.shadow.visible=studio.ground.visible&&!section
     if(moved)moveFloors(positions,instant)
@@ -207,29 +216,33 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,r
       : floor===1 ? .764 : floor ? .57 : portrait ? .62 : exploded ? .388 : .476
     const meeting=d===meetingRoom&&!plan
     const angle=new T.Spherical(126,Math.PI/2-(meeting?.737:elevation),meeting?.166:azimuth)
+    if(opts.spraying&&!plan){angle.theta=.07;angle.phi=Math.PI/2-.055}
     if(preset&&!plan){angle.theta=preset[6];angle.phi=Math.PI/2-preset[7]}
+    const [dx,dz,w,depth,h,yaw,pitch,minY]=route||valveViews[plant]||plantViews[plant]||[]
+    if(plant&&!plan){angle.theta=yaw;angle.phi=Math.PI/2-pitch}
     const dir=V().setFromSpherical(angle)
     const basis=new T.Matrix4().lookAt(dir,V(0,0,0),V(0,1,0))
     const inverse=basis.clone().transpose()
     const bounds=new T.Box3()
-    if(!d && (!floor || floor===1)){
+    if(!plant&&!d && (!floor || floor===1)){
       for(const point of estate?estateOutline:roadOutline)bounds.expandByPoint(V(...point).applyMatrix4(inverse))
       if(surroundings&&!floor&&!estate&&!opts.logistics)bounds.expandByVector(V(8,6,0))
     }
-    const aabb=preset?[{id:1,x:d.x+preset[1],z:d.z+preset[2],width:preset[3],depth:preset[4],height:preset[5]}]:
+    const aabb=plant?[{id:1,x:plantLot.x+dx,z:plantLot.z+dz,width:w,depth,height:h}]:preset?[{id:1,x:d.equipmentX+preset[1],z:d.z+preset[2],width:preset[3],depth:preset[4],height:preset[5]}]:
+      opts.spraying?[{id:1,z:.15,width:2.35,depth:1.9,height:4.55}]:
       inspect?[{id:1,z:0,width:3.3,depth:3.3,height:4.85}]:
       d?[{...d,id:d.level,height:meeting?4.82:d.level===2?3.4:id===1?5.56:4.85}]:levels.filter(f=>!floor||f.id===floor)
     for(const f of aabb){
       const offset=positions[f.id-1]
       const x=f.x??0
-      for(const a of [-1,1])for(const b of [-1,1])for(const y of [inspect||preset?-.08:-.86,f.height]){
+      for(const a of [-1,1])for(const b of [-1,1])for(const y of [minY??(plant==='drainValve'?2.93:opts.spraying?2.52:inspect||preset?-.08:-.86),f.height]){
         bounds.expandByPoint(V(x+a*f.width/2,y,f.z+b*f.depth/2).add(offset).applyMatrix4(inverse))
       }
     }
     const dim=bounds.getSize(V())
     const mobile=innerWidth<=760
     const topSpace=(mobile?55:0)+(lines?151:0)+(d?18:9)
-    const bottom=(inspect||preset)&&!mobile?60:mobile?16:d?23:43
+    const bottom=plant?64:(inspect||preset)&&!mobile?60:mobile?16:d?23:43
     const zoom=opts.logistics&&opts.follow?Math.min(width/24,height/19):
       Math.max(1,Math.min((width-(mobile?29:d?92:55))/dim.x,(height-bottom-topSpace-22)/dim.y))
     const target=bounds.getCenter(V())
@@ -308,8 +321,19 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,r
     canvas.style.cursor='grab'
     if(!start||dragged||e.button!==0)return
     point(e)
+    if(opts.id===2&&mixingDrainViews[opts.equipment]){
+      const hit=ray.intersectObjects(factory.estate.bridge.children.filter(o=>o.visible),false)[0]
+      if(hit)return onEquipment(['drainValve','valveOpen','valveClosed'].includes(hit.object.name)?'drainValve':'pipeRack')
+      if(factory.estate.plant.visible&&ray.intersectObject(factory.estate.plant,true).length)return onEquipment('inlet')
+      if(ray.intersectObjects(factory.pickables.filter(o=>o.visible&&o.userData.cip),false).length)return onEquipment('drainPump')
+      return
+    }
+    if(!opts.plant&&factory.estate.group.visible&&ray.intersectObject(factory.estate.bridge,true).length)return onPlant('pipeRack')
+    if(!opts.plant&&factory.estate.group.visible&&ray.intersectObject(factory.estate.plant,true).length)return onPlant()
     const hit=ray.intersectObjects(factory.pickables.filter(m=>m.visible&&m.parent.visible),false)[0]
     const id=hit?.object.userData.rooms[hit.instanceId]
+    if(opts.id===2&&hit?.object.geometry.name.startsWith('TKN/spray'))return onEquipment('spraySupply')
+    if(opts.id===2&&hit?.object.userData.cip)return onEquipment('cip')
     if(opts.id===5&&hit?.object.userData.reception){
       if(opts.equipment)return onInterior()
       return onEquipment('lobbyView')
@@ -340,18 +364,19 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,r
         const x=p.x-2.45*Math.sin(p.trailer)
         const point=project(x,2,p.z-2.45*Math.cos(p.trailer),1)
         // Keep badges below trucks passing the west sign, clear of its text.
-        return [...point,x< -34]
+        return [...point,x< -43]
       })
       onMove(markers)
       return
     }
-    if(opts.estate){onMove([project(0,14,-10,1)]);return}
+    if(opts.plant){onMove([]);return}
+    if(opts.estate){onMove([project(0,14,-10,1),project(plantLot.x,8,plantLot.z-4,1)]);return}
     const points=spaces.map(d=>{
       if(opts.inspect||opts.equipment||selected>=0&&d.id!==selected)return null
       if(d===meetingRoom&&opts.lines)return null
       if(d===meetingRoom&&selected===d.id)return project(d.x,4.68,d.z-3.95,2)
       // Keep the same cabinet anchor in factory, floor and department views.
-      if(d.name==='hr')return project(d.x-4.04,2.20,d.z-3.39,d.level)
+      if(d.name==='hr')return project(d.equipmentX-4.04,2.20,d.z-3.39,d.level)
       if(plan)return project(d.x,0,d.z-d.depth*.18,d.level)
       if(visible===2)return project(d.x,3.65,d.z-2.69,d.level)
       if(selected===1)return project(d.x,5.54,d.z-4.8,d.level)
@@ -385,6 +410,14 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,r
     tracking=null
     lastLight=-1
     simulate()
+  },setPlantValve(tag,open){
+    factory.estate.setPlantValve(tag,open)
+    renderer.shadowMap.needsUpdate=true
+    invalidate()
+  },setDrainOpen(open){
+    factory.estate.setDrainOpen(open)
+    renderer.shadowMap.needsUpdate=true
+    invalidate()
   },cutaway(inside){
     opts.inside=inside
     factory.mixer.show(true,inside)

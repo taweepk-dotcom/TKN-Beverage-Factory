@@ -146,7 +146,7 @@ export function addPackingLine({at,box,soft,drum,pipe,sphere,ao,sign,texture,sig
   for(const z of [.64,2.22])rail(-8.758,1.28,z,.06,1.25,.07,beam)
   for(const h of [.692,1.91])rail(-8.758,h,1.43,.06,.072,1.67,beam)
   box(-8.886,1.3,1.43,.047,1.2,1.58,dark)
-  sign('TKN MINI FACTORY',0,4.3,-5.068,6.46,1.03,'#1d2933',null)
+  sign('TKN BEVERAGE FACTORY',0,4.3,-5.068,6.46,1.03,'#1d2933',null)
   sign('AUTOMATED BEVERAGE PACKING LINE',0,3.62,-5.067,6.53,.501,'#253442',null)
 
   // Rolled I sections with flanges, bolted wall plates and a ladder cable tray.

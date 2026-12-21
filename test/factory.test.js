@@ -8,7 +8,9 @@ import {inspections} from '../src/production.js'
 import {departments, executives, management, reportingPath, meetingRoom, meetingSeats, mezzanine, spaces} from '../src/departments.js'
 import {languages, translator} from '../src/i18n.js'
 import {lanePose,roadNorth,cityPose,cityRouteLength,roadOutline} from '../src/road.js'
-import {lots} from '../src/estate.js'
+import valveLayout from '../src/plant-valves.json' with {type:'json'}
+import {lots,plantLot,plantViews,valveTags,valveViews,mixingDrainViews} from '../src/estate.js'
+import {roadEast} from '../src/road.js'
 
 const scadaPhoto=new Texture()
 test('each manager reports to one executive and retains the chain to the Chairman',()=>{
@@ -32,9 +34,179 @@ function fixture(){
   const canvas=()=>({getContext:()=>ctx})
   globalThis.document={createElement:canvas,createElementNS:canvas}
   const asset=name=>readFileSync(new URL('../src/'+name+'.bin',import.meta.url))
-  try{return makeFactory(asset('mixer'),scadaPhoto,asset('production'),asset('reception'))}finally{delete globalThis.document}
+  try{return makeFactory(asset('mixer'),scadaPhoto,asset('production'),asset('reception'),asset('cip'),asset('wastewater'),asset('drain'),asset('spray'))}finally{delete globalThis.document}
 }
 const factory=fixture()
+
+// Each end ring is centred on the connection, even where the bore changes.
+function ring(meshes,name,center,axis,radius,instance=0){
+  const points=[]
+  for(const m of meshes){
+    if(m.geometry.name!==name&&!m.geometry.name.startsWith('TKN/'+name+'/'))continue
+    const matrix=m.isInstancedMesh?new Matrix4():m.matrixWorld
+    if(m.isInstancedMesh)m.getMatrixAt(instance,matrix)
+    const pos=m.geometry.attributes.position
+    for(let j=0;j<pos.count;j++){
+      const v=new Vector3().fromBufferAttribute(pos,j).applyMatrix4(matrix).sub(center)
+      if(Math.abs(v[axis])<.001&&Math.abs(v.length()-radius)<.001)points.push(v)
+    }
+  }
+  assert.ok(points.length>=8,name+' connection at '+center.toArray())
+}
+
+test('all eight spray lances meet their respective CIP drops',()=>{
+  const floor=factory.floors[0].children.filter(o=>o.isInstancedMesh)
+  factory.focusProduction('spraySupply')
+  const jets=floor.find(o=>o.geometry.name.startsWith('TKN/washJets/'))
+  const skin=floor.find(o=>o.geometry===factory.mixer.parts.skin)
+  assert.equal(jets.count,4)
+  assert.ok(jets.visible&&!skin.visible)
+  for(const side of [-1,1]){
+    const key=side<0?'spray_L':'spray_R'
+    const heads=floor.find(o=>o.geometry.name===key)
+    assert.ok(heads.visible&&heads.count===4)
+    for(let i=0;i<4;i++){
+      const transform=new Matrix4()
+      heads.getMatrixAt(i,transform)
+      const joint=new Vector3(side*.52,4.14,.18).applyMatrix4(transform)
+      ring(floor,'sprayT0'+(i+1),joint,'y',.033)
+      ring([heads],key,joint,'y',.033,i)
+    }
+  }
+  factory.focusProduction(null)
+  assert.ok(!jets.visible&&skin.visible)
+  const {mixer}=factory
+  mixer.show(true,true,true)
+  assert.ok(mixer.inspector.getObjectByName('Twin spray supply').visible)
+  mixer.show(false,false)
+})
+
+test('Mixing drain view frames the CIP skid, crossing and entire treatment lot',()=>{
+  const [dx,dz,width,depth,height]=mixingDrainViews.drainRoute
+  const {x,z}=plantLot
+  for(const [u,v] of [[-27,-5],[-18.67,4.78],[43.06,2.72],[x+12,z+9],[x+12,z-9]]){
+    assert.ok(Math.abs(u-x-dx)<width/2&&Math.abs(v-z-dz)<depth/2)
+  }
+  assert.ok(height>=plantLot.height)
+  for(const key of ['drainPump','pipeRack','drainValve','inlet'])assert.equal(mixingDrainViews[key],plantViews[key])
+  for(const lang of languages)for(const key of ['drainPiping','drainGuide',...Object.keys(mixingDrainViews)])
+    assert.notEqual(translator(lang)(key),key)
+})
+
+test('XV-101 meets the two drain ends and controls the simulated discharge',()=>{
+  const {bridge,setDrainOpen,animate}=factory.estate
+  bridge.updateWorldMatrix(true,true)
+  for(const s of [-1,1]){
+    const point=new Vector3(44.28,3.44+s*1.05*.134,2.72)
+    for(const key of ['drainSpan','drainValve'])ring(bridge.children,key,point,'y',.134)
+  }
+  for(const open of [true,false,true]){
+    setDrainOpen(open)
+    animate(3)
+    for(const name of ['valveOpen','valveClosed','Discharge flow']){
+      const parts=bridge.children.filter(o=>o.name===name)
+      assert.ok(parts.length>0)
+      assert.ok(parts.every(o=>o.visible===(name==='valveClosed'?!open:open)))
+    }
+  }
+})
+
+test('CIP discharge joints meet and the bridge clears the four east lanes',()=>{
+  const {bridge}=factory.estate
+  bridge.updateWorldMatrix(true,true)
+  const pipe=bridge.children.filter(o=>!o.isInstancedMesh)
+  const pump=factory.pickables.filter(o=>o.geometry.name.startsWith('TKN/drainPump/'))
+  const start=new Vector3(-18.67,.21,3.86)
+  ring(factory.pickables,'cipReturn',start,'y',.061)
+  ring(pump,'drainPump',start,'y',.061)
+  for(const [x,z,left,right] of [[0,4.78,'drainWest','drainEast'],[28,2.72,'drainEast','drainSpan']]){
+    for(const part of [left,right])ring(pipe,part,new Vector3(x,5.51,z),'x',.134)
+  }
+  ring(pipe,'drainSpan',new Vector3(plantLot.x-11.31,1.76,plantLot.z-2.76),'z',.134)
+  const ray=new Raycaster(new Vector3(),new Vector3(0,1,0))
+  for(let lane=0;lane<4;lane++){
+    const {x}=lanePose(lane,0)
+    for(const dx of [-1,0,1])for(const z of [2.01,2.72,3.43]){
+      ray.ray.origin.set(x+dx,-.805,z)
+      const hit=ray.intersectObjects(pipe,false)[0]
+      assert.ok(hit&&hit.distance>5.5,'rack clearance at '+ray.ray.origin.toArray())
+    }
+  }
+})
+
+test('five wastewater valves fit their pipe gaps and switch independently',()=>{
+  const {plant,bridge,setPlantValve,focusValve}=factory.estate
+  assert.equal(valveTags.length,5)
+  plant.updateWorldMatrix(true,true)
+  const get=name=>plant.getObjectByName(name)
+  for(const tag of valveTags){
+    const [x,y,z,r]=valveLayout[tag]
+    assert.ok(valveViews[tag])
+    for(const lang of languages)assert.notEqual(translator(lang)(tag),tag)
+    for(const sign of [-1,1]){
+      const point=new Vector3(x,y+sign*1.05*r,z).applyMatrix4(plant.matrixWorld)
+      for(const key of ['wwPipes',tag])ring(get(key).children,key,point,'y',r)
+    }
+    focusValve(true)
+    assert.ok(get('wwPipes').visible&&!get('wwReactor').visible&&!bridge.visible)
+    setPlantValve(tag,false)
+    focusValve(false)
+    assert.ok(get('wwReactor').visible&&bridge.visible)
+    for(const other of valveTags){
+      assert.equal(get(other+'Open').visible,other!==tag)
+      assert.equal(get(other+'Closed').visible,other===tag)
+    }
+    setPlantValve(tag,true)
+  }
+})
+
+test('the Blender treatment works clear the road and neighboring lots, with moving equipment',()=>{
+  const {plant,group,animate}=factory.estate
+  assert.equal(plant.parent,group)
+  const {x,z,width,depth}=plantLot
+  assert.ok(x-width/2>roadEast)
+  for(const lot of lots){
+    const east=lot.yaw===-Math.PI/2
+    assert.ok(Math.abs(x-lot.x)>width/2+(east?14:lot.width/2)||
+              Math.abs(z-lot.z)>depth/2+(east?lot.width/2:14))
+  }
+  for(const key of ['wwSite','wwInlet','wwFloat','wwReactor','wwAir','wwClarifier','wwPress','wwPipes']){
+    assert.ok(plant.getObjectByName(key)?.children.length,key)
+  }
+  for(const lang of languages)for(const key of ['wastewater',...Object.keys(plantViews)])
+    assert.notEqual(translator(lang)(key),key)
+  const rake=plant.getObjectByName('wwRake'),foam=plant.getObjectByName('wwBubbles')
+  animate(1)
+  const angle=rake.rotation.y,level=foam.position.y
+  animate(2)
+  assert.notEqual(rake.rotation.y,angle)
+  assert.notEqual(foam.position.y,level)
+  animate(1)
+  assert.equal(rake.rotation.y,angle)
+  assert.equal(foam.position.y,level)
+})
+
+test('the widened ground floor contains a selectable Blender CIP skid west of the mixers',()=>{
+  const area=spaces.filter(d=>d.level===1).reduce((a,d)=>a+d.width*d.depth,0)
+  assert.ok(Math.abs(area-36*26.5*1.5)<1e-8)
+  const mixing=departments[2]
+  assert.equal(mixing.width,27)
+  const pieces=factory.pickables.filter(o=>o.userData.cip)
+  const parts=new Set(pieces.map(o=>o.geometry.name.split('/')[1]))
+  for(const part of ['cip','cipTanks','cipSupply','cipProcess','cipReturn','cipPanel'])assert.ok(parts.has(part))
+  factory.focusProduction('cip')
+  for(const mesh of pieces){
+    assert.ok(mesh.visible && mesh.userData.rooms.every(id=>id===mixing.id))
+    const pose=new Matrix4()
+    mesh.getMatrixAt(0,pose)
+    mesh.geometry.computeBoundingBox()
+    const bounds=mesh.geometry.boundingBox.clone().applyMatrix4(pose)
+    assert.ok(bounds.min.x>=-27 && bounds.max.x<=-18)
+    assert.ok(bounds.min.z>=-5.5 && bounds.max.z<=5.3)
+  }
+  assert.ok(factory.floors[0].children.every(o=>!o.visible||o.isLight||o.userData.cip))
+  factory.focusProduction(null)
+})
 
 test('the reception counter faces the entry, with a clear aisle and independent HR close-up',()=>{
   const floor=factory.floors[0], objects=floor.children
@@ -99,7 +271,7 @@ test('date coders are on the bottle inlet and the roller outlet, with a transfer
     const mesh=factory.floors[0].children.find(o=>o.geometry?.name==='TKN/'+name+'/inox')
     assert.equal(mesh.count,1)
     mesh.getMatrixAt(0,matrix)
-    return matrix.elements[12]-departments[1].x
+    return matrix.elements[12]-departments[1].equipmentX
   }
   const close=(a,b)=>assert.ok(Math.abs(a-b)<.001)
   close(position('bottleCoder'),coders.bottleCoder)
@@ -120,8 +292,8 @@ test('the transfer rails span the inlet, filler and packer without gaps',()=>{
     mesh.getMatrixAt(0,pose)
     mesh.geometry.computeBoundingBox()
     const box=mesh.geometry.boundingBox.clone().applyMatrix4(pose)
-    assert.ok(Math.abs(box.min.x-departments[1].x-start)<.001)
-    assert.ok(Math.abs(box.max.x-departments[1].x-end)<.001)
+    assert.ok(Math.abs(box.min.x-departments[1].equipmentX-start)<.001)
+    assert.ok(Math.abs(box.max.x-departments[1].equipmentX-end)<.001)
     assert.equal(mesh.geometry.userData.inspection,key==='infeed'?'bottleCoder':'outfeed')
   }
   assert.equal(transfers.infeed[1],-7.72)
@@ -214,7 +386,7 @@ test('Singapore T-junction has one yellow X and three sets of white stops, cross
   const ray=new Raycaster(new Vector3(),new Vector3(0,-1,0))
   const color=paint.geometry.attributes.color
   function marking(x,z){
-    ray.ray.origin.set(-26.84+x,5,1+z)
+    ray.ray.origin.set(-35.84+x,5,1+z)
     const hit=ray.intersectObject(paint)[0]
     if(!hit)return null
     return color.getZ(hit.face.a)<.1?'yellow':'white'
@@ -372,9 +544,9 @@ test('neighboring trees leave the four lanes and city approach clear, and window
   for(let i=0;i<trees.count;i++){
     trees.getMatrixAt(i,m)
     const [x,,z]=m.elements.slice(12)
-    const distance=Math.hypot(Math.max(0,Math.abs(x)-17),Math.max(0,Math.abs(z-1)-13.5))
+    const distance=Math.hypot(Math.max(0,Math.abs(x)-26),Math.max(0,Math.abs(z-1)-13.5))
     assert.ok(distance>16.18)
-    if(x<-32)assert.ok(Math.abs(z-1)>6.34)
+    if(x<-41)assert.ok(Math.abs(z-1)>6.34)
   }
   const lights=factory.estate.group.getObjectByName('Estate lighting').material
   factory.setLights(0)
@@ -462,7 +634,7 @@ test('city traffic enters from the west, rounds the site and returns without cut
     return ray.intersectObject(road)[0].point.y
   }
   // Sample each lane across the former sidewalk, including both turns.
-  for(const x of [-47,-36,-32.6,-32,-30.44]){
+  for(const x of [-56,-45,-41.6,-41,-39.44]){
     for(const z of [-2.6,-.2,2.2,4.6])assert.ok(Math.abs(height(x,z)+.805)<.02)
   }
   for(const s of [15,17,19,21,23]){
@@ -471,14 +643,14 @@ test('city traffic enters from the west, rounds the site and returns without cut
       assert.ok(Math.abs(height(x,z)+.805)<.02)
     }
   }
-  assert.ok(height(-42,-4.75)>-.7 && height(-42,6.75)>-.7)
+  assert.ok(height(-51,-4.75)>-.7 && height(-51,6.75)>-.7)
 })
 
 test('four continuous lanes clear the building, with two lanes per direction',()=>{
   assert.ok(factory.floors[0].getObjectByName('Perimeter road'))
   for(let lane=0;lane<4;lane++){
     const r=6.24+2.4*lane
-    const length=122+2*Math.PI*r
+    const length=158+2*Math.PI*r
     const start=lanePose(lane,0)
     assert.ok(start.x>20)
     const end=lanePose(lane,length)
@@ -486,7 +658,7 @@ test('four continuous lanes clear the building, with two lanes per direction',()
     assert.equal(Math.sign(Math.cos(start.yaw)),lane<2?-1:1)
     for(let s=0;s<length;s+=.1){
       const {x,z,yaw}=lanePose(lane,s),next=lanePose(lane,s+.01)
-      const radius=Math.hypot(Math.max(0,Math.abs(x)-17),Math.max(0,Math.abs(z-1)-13.5))
+      const radius=Math.hypot(Math.max(0,Math.abs(x)-26),Math.max(0,Math.abs(z-1)-13.5))
       assert.ok(Math.abs(radius-r)<1e-6)
       assert.ok(z>roadNorth)
       assert.ok(Math.hypot(next.x-x-.01*Math.sin(yaw),next.z-z-.01*Math.cos(yaw))<.00001)

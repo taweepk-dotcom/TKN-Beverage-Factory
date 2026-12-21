@@ -642,9 +642,9 @@ def native_studio():
     group(None,'Studio | Process hall and line context')
     box('Epoxy floor',(0,-.099,0),(36,.195,10.6),tile)
     box('Hall panels',(0,2.61,-5.2),(36,5.22,.16),white)
-    lettering('TKN MINI FACTORY',(8.52,4.16,-5.097),.636)
+    lettering('TKN BEVERAGE FACTORY',(8.52,4.16,-5.097),.636)
     lettering('AUTOMATED BEVERAGE PACKING LINE',(8.52,3.61,-5.097),.268)
-    lettering('TKN Mini Factory -',(-2.275,2.309,1.338),.167,dark,-pi/2)
+    lettering('TKN Beverage Factory -',(-2.275,2.309,1.338),.167,dark,-pi/2)
     lettering('SCADA Control Room',(-2.275,2.09,1.338),.167,dark,-pi/2)
     for x in [-17.72,-9.14,-.268,4.681,12.481,17.714]:
         box('Portal column',(x,2.586,-5.05),(.15,5.17,.131),cast)

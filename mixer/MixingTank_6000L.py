@@ -22,6 +22,8 @@ BASE, FOOT, LEG, SADDLE = .020, .32, .078, .012
 LEG_SPREAD, LEG_HEIGHT = LEG+SADDLE, .37
 FLANGE, GASKET, BOLT, WASHER = .019, .003, .009, .003
 PORT, PIPE_WALL, PORT_X, PORT_Y = .049, .004, .47, .385
+SPRAY_X, SPRAY_Y, SPRAY_Z = .52, -.18, 3.38
+SPRAY_TUBE, SPRAY_TOP = .033, 4.14
 THERMAL, JACKET_PIPE_END = .038, 1.31
 DRIVE_R, MOTOR_H, GEAR_H, SEAL_H = .162, .46, .26, .19
 LADDER_ANGLE, LADDER_W, LADDER_GAP = -2.80, .46, .202
@@ -33,7 +35,7 @@ FLOOR_SIZE = 500
 KEY_POWER, FILL_POWER, RIM_POWER = 1050, 675, 1400
 GROUPS = ('01_Tank_Body','02_Heating_Cooling_Jacket','03_Agitator_System',
           '04_Support_Structure','05_Piping_Flanges_Valves','06_Ladder_Safety',
-          '07_Studio_Lighting_Camera')
+          '07_Studio_Lighting_Camera','08_CIP_Spray_Balls')
 
 R = DIAMETER / 2
 J = R + GAP + JACKET
@@ -282,6 +284,7 @@ def build_tank_body():
     drill(cover,(0,-HATCH_OFFSET,h),hr-COLLAR,.10)
     for side in [-1,1]:
         drill(cover,(side*PORT_X,PORT_Y,h),PORT-PIPE_WALL,.10)
+        drill(cover,(side*SPRAY_X,SPRAY_Y,h),SPRAY_TUBE,.10)
     cylinder('Manhole_Collar',1,(0,-HATCH_OFFSET,h+HATCH_H/2),hr,HATCH_H,
              'SUS304',Z,hr-COLLAR,96)
     z = h+HATCH_H+FLANGE+GASKET/2
@@ -416,6 +419,28 @@ def build_piping():
     for side in (-1,1):
         cylinder('Actuator_End',5,(0,0,z-.28+side*.093),.095,.021)
 
+def build_spray_balls():
+    # A stationary pair, forward of the gearbox and clear of the central hatch.
+    # Revolve a hollow shell with a neck, then bore opposing pairs of jets.
+    def profile(r):
+        return [(r*cos(a),r*sin(a)) for a in
+                [-1.53 + 2.79*j/28 for j in range(29)]]
+    for side,tag in [(-1,'CIP_L_'),(1,'CIP_R_')]:
+        x,y=side*SPRAY_X,SPRAY_Y
+        center=Vector((x,y,SPRAY_Z))
+        shell=place(lathe(tag+'Spray_Ball',8,profile(.104)+profile(.098)[::-1],
+                          'Machined',0,48),center)
+        for slope,count in [(0,4),(.58,8)]:
+            for j in range(count):
+                a=TAU*(j+.27)/8
+                axis=Vector((cos(a),sin(a),slope)).normalized()
+                drill(shell,center,.0105,.27,axis)
+        pipe(tag+'Lance',8,center+Z*.095,(x,y,SPRAY_TOP),SPRAY_TUBE,bore=.027)
+        for h in [SPRAY_Z+.128,DECK+.042,SPRAY_TOP-.062]:
+            cylinder(tag+'Ferrule',8,(x,y,h),.048,.035,bore=SPRAY_TUBE)
+        cylinder(tag+'Clamp',8,(x,y,DECK+.061),.066,.027,'Drive',bore=SPRAY_TUBE)
+        cylinder(tag+'Supply_Band',8,(x,y,SPRAY_TOP-.148),.034,.075,'Drive',bore=SPRAY_TUBE)
+
 def build_ladder():
     a = LADDER_ANGLE
     u,v = radial(a,1,0),radial(a+pi/2,1,0)
@@ -497,6 +522,7 @@ def build():
     build_agitator()
     build_support()
     build_piping()
+    build_spray_balls()
     build_ladder()
     setup_studio_lighting()
     for i in (1,2):

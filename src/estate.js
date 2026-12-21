@@ -1,18 +1,51 @@
 import * as T from 'three'
+import valveLayout from './plant-valves.json' with {type:'json'}
+export const valveTags=Object.keys(valveLayout)
 import {cityEnd, roadNorth, roadEast} from './road.js'
+import {productionAssets} from './production.js'
 
 // Local +Z faces the road. Keep each yard and its planting inside its own lot.
 const pi=Math.PI
 const lawn=-.855
+export const plantLot={x:56,z:11,width:24,depth:18,height:9}
+// Inspection centres relative to the Blender foundation, followed by the
+// visible width, depth, height and camera angles.
+export const plantViews={
+  overview:[0,0,plantLot.width,plantLot.depth,plantLot.height,.32,.47],
+  inlet:[-8.2,.3,8.3,14,5.1,-.4,.68],
+  reactor:[0,-4,8.7,8.7,9.1,.13,.37],
+  aeration:[-.5,4.7,12,6.7,3.6,.18,.42],
+  clarifier:[7.3,-4.3,7.4,7,7.1,-.24,.44],
+  sludgePress:[9.5,3.4,5.5,7.5,5.2,-.4,.42],
+  pipeRack:[-19.5,-8,19,8,7,-.36,.34],
+  drainRoute:[-44,-8,77,16,7,.055,1.12],
+  drainPump:[-75.2,-6.8,3.8,3.4,5.9,.87,.59],
+  drainValve:[-11.72,-7.99,1.3,.94,3.95,.39,.34]
+}
+// Mixing uses the same world-space close-ups as Wastewater. Include both
+// the complete skid and the treatment yard in the end-to-end view.
+export const mixingDrainViews={
+  drainRoute:[-35,-7,99,34,10,.065,1.05],
+  drainPump:plantViews.drainPump,
+  pipeRack:plantViews.pipeRack,
+  drainValve:plantViews.drainValve,
+  inlet:plantViews.inlet
+}
+// Coordinates and radii come directly from the Blender pipe runs.
+export const valveViews={}
+for(const [tag,[x,y,z,r]] of Object.entries(valveLayout)){
+  const h=lawn+.17+y
+  valveViews[tag]=[x,z+2.2*r,8*r,6*r,h+3.75*r,.30,.24,h-3.75*r]
+}
 const front=12.85,rear=-10.05
 export const lots=[
   {x:-19,z:-45,yaw:0,gate:9,width:32,span:20,height:5.6,bays:2,color:'#39768c',kind:'mill'},
   {x:18,z:-45,yaw:0,gate:-9,width:31,span:21,height:4.7,bays:3,color:'#b96232',kind:'saw'},
-  {x:49.5,z:1,yaw:-pi/2,gate:0,width:35,span:23,height:5.7,bays:2,color:'#356890',kind:'solar'},
+  {x:58.5,z:-16.5,yaw:-pi/2,gate:9,width:32,span:23,height:5.7,bays:2,color:'#356890',kind:'solar'},
   {x:18,z:47,yaw:pi,gate:10,width:32,span:20,height:4.4,bays:1,color:'#a66235',kind:'mill'},
   {x:-20,z:47,yaw:pi,gate:-8,width:31,span:20,height:4.9,bays:2,color:'#487967',kind:'solar'}
 ]
-const width=113, length=118, radius=10
+const width=131, length=118, radius=10
 const cx=cityEnd+width/2,cz=1
 export const estateOutline=Array.from({length:64},(_,i)=>{
   const a=2*pi*(i+.5)/64
@@ -20,7 +53,7 @@ export const estateOutline=Array.from({length:64},(_,i)=>{
     cz+Math.sign(Math.sin(a))*(length/2-radius)+radius*Math.sin(a)]
 })
 
-export function makeEstate(shade){
+export function makeEstate(shade,plantBytes,steel,drain){
   const group=new T.Group()
   group.name='Industrial estate'
   // Batch repeated geometry across all five plots, separate from TKN picking.
@@ -213,26 +246,101 @@ export function makeEstate(shade){
     }
   }
   lots.forEach(yard)
+  const plant=new T.Group()
+  plant.name='TKN Beverage Factory | Wastewater Treatment'
+  plant.position.set(plantLot.x,lawn+.17,plantLot.z)
+  group.add(plant)
+  const assemblies=new Map()
+  for(const [name,parts] of productionAssets(plantBytes,steel)){
+    const assembly=new T.Group()
+    assembly.name=name
+    for(const {geometry,material} of parts){
+      const mesh=new T.Mesh(geometry,material)
+      mesh.castShadow=mesh.receiveShadow=!material.transparent&&!material.isMeshBasicMaterial
+      assembly.add(mesh)
+    }
+    plant.add(assembly)
+    assemblies.set(name,assembly)
+  }
+  function setPlantValve(tag,open){
+    assemblies.get(tag+'Open').visible=open
+    assemblies.get(tag+'Closed').visible=!open
+  }
+  for(const tag of valveTags)setPlantValve(tag,true)
+  function focusValve(active){
+    // Cut away the tanks and platforms in front of the pipe rack.
+    for(const [key,assembly] of assemblies){
+      if(!key.startsWith('XV-'))assembly.visible=!active||key==='wwPipes'
+    }
+    bridge.visible=!active
+  }
+  const rake=assemblies.get('wwRake'),bubbles=assemblies.get('wwBubbles')
+  rake.position.set(7.29,3.19,-4.28)
+  const bridge=new T.Group()
+  bridge.name='CIP drain to treatment'
+  group.add(bridge)
+  // Restore the Blender export pivots. The pump belongs to the CIP cutaway.
+  for(const [key,x] of Object.entries({drainWest:-9,drainEast:14,drainSpan:37,rack:37,drainValve:37,valveOpen:37,valveClosed:37})){
+    for(const {geometry,material} of drain.get(key)){
+      const mesh=new T.Mesh(geometry,material)
+      mesh.position.x=x
+      mesh.name=key
+      mesh.castShadow=mesh.receiveShadow=!material.isMeshBasicMaterial
+      bridge.add(mesh)
+    }
+  }
+  // Moving bands indicate flow direction on the two straight runs.
+  const bands=new T.InstancedMesh(new T.CylinderGeometry(.149,.149,.34,20),
+    new T.MeshBasicMaterial({color:'#ffdb75'}),12)
+  bands.frustumCulled=false
+  bands.name='Discharge flow'
+  bridge.add(bands)
+  function setDrainOpen(open){
+    for(const mesh of bridge.children){
+      if(mesh.name==='valveOpen')mesh.visible=open
+      if(mesh.name==='valveClosed')mesh.visible=!open
+    }
+    bands.visible=open
+  }
+  setDrainOpen(true)
+  const bandPose=new T.Matrix4().makeRotationZ(pi/2)
+  function animate(t){
+    rake.rotation.y=t*.23
+    bubbles.position.y=.086*Math.sin(t*5)
+    bubbles.position.x=.033*Math.sin(t*3)
+    for(let i=0;i<12;i++){
+      const inside=i<9
+      const x=inside?-18+(i*4.75+t*1.65)%42.75:26.4+((i-9)*5.8+t*1.65)%17.4
+      bands.setMatrixAt(i,bandPose.setPosition(x,5.51,inside?4.78:2.72))
+    }
+    bands.instanceMatrix.needsUpdate=true
+  }
+  base=new T.Matrix4().makeRotationY(-pi/2).setPosition(plantLot.x,lawn,plantLot.z)
+  driveway(-4.5,plantLot.x-roadEast)
   base=new T.Matrix4().makeTranslation(0,lawn,0)
+  for(let i=0;i<7;i++)tree(70,2+i*3,.87)
   // Keep the city approach clear. Woodland and two small balancing ponds
   // fill the wider verges between the factories.
   for(const side of [-1,1]){
-    const pondX=46,pondZ=1+side*33
+    const pondX=55,pondZ=side<0?-45:36
     for(const [w,h,y,tint] of [[15,19,.01,'#779959'],[13.6,17.6,.02,'#bad198'],[13,17,.032,'#5299a3']]){
       place(oval,pondX,y,pondZ,w,h,1,tint,[-pi/2,0,0])
     }
     for(let i=0;i<14;i++){
       const a=i*pi/7
-      tree(pondX+Math.cos(a)*9.15,pondZ+Math.sin(a)*11.38,.78+rand()*.44)
+      const x=pondX+Math.cos(a)*9.15,z=pondZ+Math.sin(a)*11.38
+      // Keep the foreground of the aeration cutaway clear.
+      if(side>0&&z<31)bushes(x,z,.86)
+      else tree(x,z,.78+rand()*.44)
     }
     for(let i=0;i<22;i++){
-      const x=-46+(i%4)*3.43+rand()*.89
+      const x=-55+(i%4)*3.43+rand()*.89
       const z=1+side*(10+Math.floor(i/4)*3.63+rand()*1.12)
       if(i%5!==2)tree(x,z,.81+rand()*.45)
       else bushes(x,z,1.48)
     }
-    for(let i=0;i<5;i++)tree(-43+rand()*3,1+side*(33+4*i),.9)
-    for(let i=0;i<4;i++)tree(46+i*3.5,1+side*(48+rand()*2),.78)
+    for(let i=0;i<5;i++)tree(-52+rand()*3,1+side*(33+4*i),.9)
+    for(let i=0;i<4;i++)tree(55+i*3.5,side<0?-55:49+rand()*2,.78)
   }
 
   for(const {shape,material,items} of batches.values()){
@@ -246,5 +354,5 @@ export function makeEstate(shade){
   function illuminate(strength){
     windows.color.setRGB(.074+.93*strength,.155+.83*strength,.21+.66*strength)
   }
-  return {group,illuminate}
+  return {group,illuminate,plant,bridge,animate,setDrainOpen,setPlantValve,focusValve}
 }

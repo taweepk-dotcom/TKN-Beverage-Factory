@@ -23,7 +23,7 @@ export function addEnvelope({box,drum,at,sign,fixture}){
     }
     box(0,y-1,z,span+.42,.15,.48,trim)
   }
-  roof(6.18,4.06,36.79,18.92)
+  roof(6.18,4.06,54.79,18.92)
   roof(11.66,-9.68,36.74,9.1)
   roof(16.52,-10,30.69,8.64)
   // Long banks of framed photovoltaic modules and translucent rooflights.
@@ -41,9 +41,16 @@ export function addEnvelope({box,drum,at,sign,fixture}){
     box(x,6.49,3.66,13.9,.3,1.63,steel)
     for(let i=-4;i<=4;i++)box(x+1.519*i,6.73,3.66,1.45,.25,1.49,'#87bfce')
     const a=side*Math.PI/2
-    at(side*18.12,0,4.04,a,()=>{
+    at(side*27.12,0,4.04,a,()=>{
       box(0,3.33,0,18.47,5.42,.15,trim)
       windows(3.5,.138,8)
+    })
+    at(side*22.5,0,-9.58,0,()=>{
+      roof(6.18,0,9.15,8.74)
+      at(side*4.62,0,0,a,()=>{
+        box(0,3,0,8.53,5.96,.15,trim)
+        windows(3.5,.138,3)
+      })
     })
     at(side*18.13,0,-9.68,a,()=>{
       box(0,8.19,0,8.88,6.28,.13,trim)
@@ -73,8 +80,8 @@ export function addEnvelope({box,drum,at,sign,fixture}){
   windows(9,-5.211,16)
   box(0,14.48,-6.07,29.95,3.84,.17,trim)
   windows(14.61,-5.91,14)
-  box(0,3.52,13.12,36,4.96,.17,trim)
-  windows(4.26,13.26,16)
+  box(0,3.52,13.12,54,4.96,.17,trim)
+  windows(4.26,13.26,24)
   at(0,0,-10,0,()=>{
     box(0,16.79,0,14.49,.19,5.47,navy)
     sign('TKN',0,16.902,0,11.71,4.96,'#fcffff',navy,true)

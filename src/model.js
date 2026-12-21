@@ -22,9 +22,14 @@ const v = (x,y,z)=>new T.Vector3(x,y,z)
 const pi = Math.PI
 
 // Assemble static parts in local coordinates, then batch them by material and shape.
-export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes) {
-  const mixer=mixerAssembly(mixerBytes)
+export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes,cipBytes,plantBytes,drainBytes,sprayBytes) {
+  const mixer=mixerAssembly(mixerBytes,sprayBytes)
   const assets=productionAssets(productionBytes,mixer.steel)
+  for(const [name,parts] of mixer.spray)assets.set(name,parts)
+  const cip=productionAssets(cipBytes,mixer.steel)
+  const drain=productionAssets(drainBytes,mixer.steel)
+  assets.set('drainPump',drain.get('drainPump'))
+  for(const [name,parts] of cip)assets.set(name,parts)
   const lobby=productionAssets(receptionBytes,mixer.steel)
   for(const [name,parts] of lobby)assets.set(name,parts)
   function asset(name,x=0,y=0,z=0){
@@ -119,7 +124,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   })
   function ao(x,z,w,d,y=.019){placard(x,y,z,w,d,shade,true)}
   // Work lights move with their storey, including in the exploded view.
-  const estate=makeEstate(shade)
+  const estate=makeEstate(shade,plantBytes,mixer.steel,drain)
   const lamps=[]
   const fixture=new T.MeshBasicMaterial()
   const paint=new T.MeshBasicMaterial()
@@ -273,7 +278,16 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     box(x,y+h/2,z,w*.185,h+.013,d+.015,'#ffd899')
     box(x-w*.246,y+h*.42,z+d*.5,.18,.125,.013,white)
   }
+  function staging(x,rows){
+    for(const z of rows)for(const dx of [-2.45,0,2.45]){
+      const u=x+dx
+      box(u,.092,z,1.99,.155,1.66,wood)
+      for(const i of [-1,1])for(const j of [-1,1])for(let k=0;k<2;k++)
+        carton(u+i*.46,.17+k*.62,z+j*.38,.89,.61,.73)
+    }
+  }
   function warehouse(){
+    for(const s of [-1,1])staging(s*22.5,[-2.47,1.89])
     // Racks run across the north wall, leaving a clear east-west forklift aisle.
     box(-4,.012,0,27.7,.021,7.8,'#83d4ae')
     box(14,.012,0,7.7,.021,7.8,yellow)
@@ -367,17 +381,25 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   }
 
   function packing(){
+    staging(13.5,[-3.4,0,3.4])
     addPackingLine({at,box,soft,drum,pipe,sphere,ao,sign,texture,signTexture,placard,glass,lit,animateGroup,asset})
   }
   function mixing(){
+    for(const name of mixer.spray.keys())if(name!=='washJets')asset(name)
+    for(const name of cip.keys())asset(name,-13.5)
+    // Blender's pump pivot is at (-19, 0, 0) in L1 coordinates.
+    asset('drainPump',-10,0,.1)
     let n=0
     for(const x of [-6.42,-2.76])for(const z of [-2.69,1.69]){
       n++
       ao(x,z,4.91,5.36)
       // The inspection view adds the enclosed impellers and tiny fasteners.
-      for(const key of ['frame','skin']){
+      for(const key of ['frame','skin','spray_L','spray_R']){
         part(mixer.parts[key],x,.006,z,1,1,1,'#ffffff',mixer.steel)
       }
+      asset('washJets',x,.006,z)
+      part(mixer.outline.geometry,x,.006,z,1,1,1,'#ffffff',mixer.outline.material)
+      part(mixer.parts.rotor,x,.006,z,1,1,1,'#ffffff',mixer.steel)
       // Both tank branches are part of the common Blender header assembly.
       box(x,2.58,z+.97,1.15,.335,.054,teal)
       sign('T0'+n+'   /   6,000 L',x,2.58,z+1.001,1.11,.246,white,teal)
@@ -404,7 +426,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   function addControlRoom(){
     asset('scada')
     at(2.88,2.2,.68,-pi/2,()=>{
-      sign('TKN Mini Factory -',0,.11,.036,1.86,.22,'#303135',white)
+      sign('TKN Beverage Factory -',0,.11,.036,1.86,.22,'#303135',white)
       sign('SCADA Control Room',0,-.11,.036,2,.22,'#303135',white)
     })
     // Sample the five screen faces from the original 1672 × 941 room photograph.
@@ -552,7 +574,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
         g.lineTo(w,h);g.fill()
       }
       g.textAlign='center';g.fillStyle=white;g.font='bold 84px Arial'
-      g.fillText('TKN Mini Factory',w/2,271)
+      g.fillText('TKN Beverage Factory',w/2,271,w*.94)
       g.fillStyle='#66dad2';g.fillRect(w/2-66,316,132,8)
     })
     placard(0,2.46,-3.748,4.04,2.272,presentation)
@@ -669,6 +691,11 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     })
   }
   function hr(){
+    for(const x of [-16.1,-13.5,-10.9]){
+      desk(x,-1.83,0,teal)
+      desk(x,2.29,pi,teal)
+    }
+    files(-13.5,-3.39,6.78,teal)
     at(2.88,0,-.078,0,reception)
     windowWall(-1.65,-.803,5.61,1.69,teal,pi/2)
     for(const s of [-1,1]){
@@ -698,6 +725,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     })
   }
   function engineering(){
+    at(13.5,0,.352,0,shop)
     at(-4.87,0,.352,0,shop)
     for(const x of [.46,2.075,3.69]){
       soft(x,1.569,-2.818,1.567,3.126,1.12,white)
@@ -765,18 +793,18 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
 
   // Cutaway structure, glazing and planted approach.
   const road=addRoad(floors[0],{at,box,soft,drum,ao,sign,signTexture,placard,animateGroup,paint,fixture,halo,lightPool,glow})
-  for(const x of [-13.5,-4.5,4.5,13.5]){
+  for(const x of [-22.5,-13.5,-4.5,4.5,13.5,22.5]){
     workLight(x,4.92,-7.5,'#fff0ce',10.5,8.9)
     strip(x,5.72,-13.32,6.5,'#fff0ce')
     workLight(x,5.86,.31,'#dcf5ff',14.5,10.5)
     workLight(x,4.63,10.76,x<0?'#ffe0b0':'#ffefd5',11.2,9.8)
   }
-  soft(0,-.605,1,39.76,.775,31.58,'#b7c6d4',.32)
-  soft(0,-.317,1,40,.486,31.8,white,.22)
-  box(0,-.068,1,39.68,.016,31.54,trim)
-  for(let x=-19;x<=19;x++)box(x,-.052,14.775,.019,.011,3.811,'#aebec9')
-  for(let z=13;z<=16;z++)box(0,-.052,z,39.6,.012,.018,'#aebec9')
-  for(const s of [-1,1])planter(s*19,-.345,27.74,pi/2,[[-11,1.203],[-5,.908],[2,1.08],[8,.868],[12,1.248]])
+  soft(0,-.605,1,57.76,.775,31.58,'#b7c6d4',.32)
+  soft(0,-.317,1,58,.486,31.8,white,.22)
+  box(0,-.068,1,57.68,.016,31.54,trim)
+  for(let x=-28;x<=28;x++)box(x,-.052,14.775,.019,.011,3.811,'#aebec9')
+  for(let z=13;z<=16;z++)box(0,-.052,z,57.6,.012,.018,'#aebec9')
+  for(const s of [-1,1])planter(s*28,-.345,27.74,pi/2,[[-11,1.203],[-5,.908],[2,1.08],[8,.868],[12,1.248]])
   planter(-14.21,15.986,10.489,0,[[-3.8,1.155],[2.7,.869]])
   planter(8.126,15.986,22.62,0,[[-9.37,.843],[5.89,.997],[9.746,1.113]])
   for(let i=0;i<3;i++)box(-6.125,-.244-i*.27,16.86+.371*i,5.11,.29,.676,white)
@@ -788,7 +816,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   }
   soft(5.49,.997,15.364,10.641,1.954,.528,iron,.086)
   sign('TKN',2.799,1.118,15.636,3.5,1.465,white,iron)
-  sign('MINI FACTORY',7.36,1.122,15.636,5.365,.866,white,iron)
+  sign('BEVERAGE FACTORY',7.36,1.122,15.636,5.365,.866,white,iron)
   box(5.526,.369,15.629,9.752,.072,.04,'#24d8ca',lit)
   person(-6.629,14.728,pi-.2,iron)
   for(const x of [-8.989,-3.189]){
@@ -800,18 +828,18 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   lightPool(-6.084,-.033,14.8,5.64,4.85,'#ffd48a')
   sign('TKN',-6.078,3.261,13.775,2.288,.545,white,iron)
   for(const x of [-15.695,16.291])plant(x,13.751,1.427)
-  soft(0,-.109,-.25,36.43,.22,26.89,white)
-  wall(0,-13.59,36,5.957,teal)
-  for(const x of [-18,18]){
+  soft(0,-.109,-.25,54.43,.22,26.89,white)
+  wall(0,-13.59,54,5.957,teal)
+  for(const x of [-27,27]){
     wall(x,-9.539,8.092,3.554,teal,pi/2)
     windowWall(x,0,10.809,1.661,teal,pi/2)
     windowWall(x,9.105,7.746,1.574,teal,pi/2)
   }
-  windowWall(-13.504,13,8.943,1.439,teal)
-  windowWall(7.404,13,21.098,1.388,teal)
+  windowWall(-18.004,13,17.943,1.439,teal)
+  windowWall(11.904,13,30.098,1.388,teal)
   for(const z of [-.066,9.076])windowWall(0,z,z<1?10.688:7.739,1.614,teal,pi/2)
-  for(const x of [-13.58,-4.312,4.309,13.583])wall(x,5.3,8.188,.777,teal)
-  for(const x of [-17.876,-8.877,.078,9.055,17.876])for(const z of [-13.405,-5.665]){
+  for(const x of [-22.5,-13.58,-4.312,4.309,13.583,22.5])wall(x,5.3,8.188,.777,teal)
+  for(const x of [-26.876,-17.876,-8.877,.078,9.055,17.876,26.876])for(const z of [-13.405,-5.665]){
     box(x,3.146,z,.38,6.296,.38,iron)
     box(x,.497,z,.473,.982,.472,metal)
     for(let j=0;j<3;j++)box(x,.338+j*.235,z,.486,.108,.479,orange)
@@ -828,7 +856,7 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
         box(0,.009,s*(l/2-.27),w-.546,.006,.072,c)
       }
       if(level===1){
-        rooms[room](c)
+        at(d.equipmentX-d.x,0,0,0,()=>rooms[room](c))
         if(room===1||room===2){
           for(const x of [-7.546,7.546])box(x,.014,4.847,1.6,.009,.083,orange)
         }
@@ -896,6 +924,11 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     mesh.userData.hr=items[0].room===5
     mesh.userData.reception=items[0].inLobby
     mesh.userData.scada=items[0].controlRoom
+    mesh.userData.cip=shape.name.startsWith('TKN/cip')||shape.name.startsWith('TKN/drainPump/')
+    mesh.userData.washOnly=shape===mixer.outline.geometry||shape===mixer.parts.rotor||shape.name.startsWith('TKN/washJets/')
+    if(mesh.userData.washOnly)mesh.visible=false
+    mesh.userData.spraySupply=mesh.userData.washOnly||mesh.userData.cip||shape===mixer.parts.frame||
+      shape.name.startsWith('spray_')||shape.name.startsWith('TKN/spray')
     mesh.userData.pumps=shape.name.startsWith('TKN/pumps/')||shape.name.startsWith('TKN/headers/')
     mesh.castShadow=!moving&&!mat.transparent&&!mat.isMeshBasicMaterial
     mesh.receiveShadow=mat===flat||mat===steel||((packing||shape.name.startsWith('TKN/'))&&mat.isMeshStandardMaterial&&!mat.transparent)
@@ -926,14 +959,20 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     focusProduction(section){
       for(const o of hidden)o.visible=true
       hidden.clear()
+      for(const o of context)if(o.userData.washOnly)o.visible=section==='spraySupply'
       if(section){
-        for(const o of context)if(o.visible&&!o.userData[section]){o.visible=false;hidden.add(o)}
+        for(const o of context){
+          // Cut away the HR monitor wall in front of the sump.
+          const obstructs=section==='drainPump'?o.userData.hr:!o.userData[section]
+          if(o.visible&&obstructs){o.visible=false;hidden.add(o)}
+        }
       }
     },
     translate(tr){for(const update of signs)update(tr)},
     animate(t,minutes=null){
       envelope.visible=minutes!==null
       mixer.animate(t)
+      estate.animate(t)
       const jobs=road.update(minutes??t,minutes!==null)
       telemetry(t)
       for(const motion of motions){

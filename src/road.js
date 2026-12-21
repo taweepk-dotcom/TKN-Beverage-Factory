@@ -5,7 +5,7 @@ import {buildFreight} from './freight.js'
 
 // All distances are in the same local coordinates as L1. The four bends
 // share centres so lane widths and vehicle paths stay concentric.
-const halfX = 17, halfZ = 13.5, centerZ = 1
+const halfX = 26, halfZ = 13.5, centerZ = 1
 const inner = 4.7, shoulder = .34, lane = 2.4
 const firstEdge = inner + shoulder
 const center = firstEdge + 2 * lane
@@ -102,7 +102,7 @@ export function createTraffic(freight=false){
     {approach:'perimeter',distance:cityRouteLength-approach-arcLength-(loopLine-turnZ)-2.3,gap:.5}
   ]
   for(const [i,body] of ['#d14536','#3786b7','#d9e4ee'].entries()){
-    const drive=makeDriver(stops,cityRouteLength,4.55,4.1,-i*signalCycle)
+    const drive=makeDriver(stops,cityRouteLength,5.25,4.1,-i*signalCycle)
     vehicles.push({body,pose:t=>cityPose(drive(t))})
   }
   return vehicles
@@ -157,7 +157,7 @@ function loop(radius){
     if(i===0){
       path.lineTo(9,halfZ+2.31)
       path.lineTo(-9,halfZ+2.31)
-      path.lineTo(-17,halfZ+radius)
+      path.lineTo(-halfX,halfZ+radius)
     }
   }
   path.closePath()

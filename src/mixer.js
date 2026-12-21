@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {productionAssets} from './production.js'
 
 // Blender export in metres, converted from Z up to Y up. Indexed batches
 // separate the removable shell, stationary fittings and rotating internals.
@@ -50,7 +51,7 @@ function reflection(){
   return tex
 }
 
-export function mixerAssembly(bytes){
+export function mixerAssembly(bytes,sprayBytes){
   const parts=decodeMixer(bytes)
   const steel=new T.MeshStandardMaterial({vertexColors:true,metalness:.83,roughness:.29,envMap:reflection()})
   const inspector=new T.Group(),rotor=new T.Group(),skin=new T.Group()
@@ -64,7 +65,17 @@ export function mixerAssembly(bytes){
   const outline=new T.Mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),96),
     new T.MeshPhongMaterial({color:'#5cc4d6',specular:'#94dfed',shininess:60,transparent:true,
       opacity:.19,depthWrite:false,side:T.DoubleSide}))
-  inspector.add(outline)
+  const spray=productionAssets(sprayBytes,steel)
+  const wash=new T.Group()
+  wash.name='Twin spray supply'
+  // Translate the T04 branch from the floor assembly to the inspection origin.
+  for(const key of ['washJets','sprayT04'])for(const {geometry,material} of spray.get(key)){
+    const m=new T.Mesh(geometry,material)
+    if(key==='sprayT04')m.position.set(2.76,-.006,-1.69)
+    wash.add(m)
+  }
+  wash.visible=false
+  inspector.add(outline,wash)
   for(const [key,g] of Object.entries(parts)){
     const mesh=new T.Mesh(g,steel)
     mesh.name=key
@@ -79,14 +90,15 @@ export function mixerAssembly(bytes){
   inspector.add(pad)
   inspector.visible=false
   return {
-    parts,steel,inspector,
-    show(active,inside){
+    parts,steel,inspector,outline,spray,
+    show(active,inside,spraying=false){
+      wash.visible=active&&spraying
       inspector.visible=active
       skin.visible=!inside
       outline.visible=inside
       rotor.visible=inside
     },
-    animate(t){rotor.rotation.y=t*2.84},
+    animate(t){if(!wash.visible)rotor.rotation.y=t*2.84},
     light(strength){steel.envMapIntensity=1-.28*strength}
   }
 }
