@@ -7,6 +7,47 @@ import {productionAssets} from './production.js'
 // Local +Z faces the road. Keep each yard and its planting inside its own lot.
 const pi=Math.PI
 const lawn=-.855
+
+// Combine sine and cosine shapes so each ripple travels across the basin.
+// Only four weights change per frame. Foam and water sample the same waves.
+function aerationWaves(surface){
+  const waves=[
+    {x:1.8,z:4.3,height:.022,speed:1.7},
+    {x:7.1,z:-2.6,height:.013,speed:2.35}
+  ]
+  for(const mesh of surface.children){
+    const g=mesh.geometry,base=g.attributes.position
+    g.morphTargetsRelative=true
+    g.morphAttributes.position=[]
+    g.morphAttributes.normal=[]
+    for(const wave of waves)for(const phase of [0,pi/2]){
+      const position=new T.BufferAttribute(new Float32Array(base.count*3),3)
+      const normal=new T.BufferAttribute(new Float32Array(base.count*3),3)
+      for(let i=0;i<base.count;i++){
+        const a=wave.x*base.getX(i)+wave.z*base.getZ(i)+phase
+        const slope=wave.height*Math.cos(a)
+        position.setY(i,wave.height*Math.sin(a))
+        normal.setXYZ(i,-wave.x*slope,0,-wave.z*slope)
+      }
+      g.morphAttributes.position.push(position)
+      g.morphAttributes.normal.push(normal)
+    }
+    mesh.updateMorphTargets()
+    mesh.material=mesh.material.clone()
+    mesh.material.roughness=.3
+  }
+  return t=>{
+    for(const mesh of surface.children){
+      const weights=mesh.morphTargetInfluences
+      for(let i=0;i<waves.length;i++){
+        const phase=t*waves[i].speed
+        weights[2*i]=Math.cos(phase)
+        weights[2*i+1]=-Math.sin(phase)
+      }
+    }
+  }
+}
+
 export const plantLot={x:56,z:11,width:24,depth:18,height:9}
 // Inspection centres relative to the Blender foundation, followed by the
 // visible width, depth, height and camera angles.
@@ -280,6 +321,7 @@ export function makeEstate(shade,plantBytes,steel,drain){
     bridge.visible=!active
   }
   const rake=assemblies.get('wwRake'),bubbles=assemblies.get('wwBubbles')
+  const ripple=aerationWaves(assemblies.get('wwWaves'))
   rake.position.set(-.69,1.986,-6.44)
   // The submerged gearbox faces the diagonal opening in the balance tank.
   const impeller=assemblies.get('wwImpeller'),axis=new T.Vector3(1,0,1).normalize()
@@ -313,6 +355,7 @@ export function makeEstate(shade,plantBytes,steel,drain){
   setDrainOpen(true)
   const bandPose=new T.Matrix4().makeRotationZ(pi/2)
   function animate(t){
+    ripple(t)
     rake.rotation.y=t*.23
     impeller.quaternion.setFromAxisAngle(axis,t*1.6)
     bubbles.position.y=.086*Math.sin(t*5)

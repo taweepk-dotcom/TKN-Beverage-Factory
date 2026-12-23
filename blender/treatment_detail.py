@@ -31,7 +31,7 @@ def ripple(x,h,z,w,d,color,round_pool=False,foam=False):
     # Broken veins along the boundaries between adjacent diffuser plumes.
     vs,fs=[],[]
     for turn in range(2):
-        a,b=(w,d) if turn else (d,w)
+        a,b=(d,w) if turn else (w,d)
         for j in range(1,round(b/.86)):
             q=b*(j/round(b/.86)-.5)
             phase=rng.uniform(0,6.28)

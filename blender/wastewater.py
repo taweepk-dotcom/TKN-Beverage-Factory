@@ -282,6 +282,8 @@ def aeration_basin(x,z,w,d,h):
         box('Casting joint',(x0+.107,h*.51,z+s*.264*d),(.218,.012,.012),cast)
     box('Substrate',(x,.243,z),(w-.4,.024,d-.4),mud)
     box('Water section',(x+.093,(h+.023)/2,z+.093),(w-.243,h-.452,d-.243),smoke)
+    # Keep foam and liquid on one moving surface, separate from the walls.
+    group('wwWaves','07b | Aeration surface and foam')
     detail.ripple(x+.093,h-.205,z+.093,w-.238,d-.238,liquor,foam=True)
 
 group('wwInlet','05 | Screen, balance tank and chemical totes')
@@ -392,8 +394,9 @@ pipe([(-3.946,.342,-1.722),(-3.946,1.154,-1.722),(-4.657,1.154,-1.722)],gold,.03
 pipe([(-3.89,.342,-.658),(-3.89,1.318,-.658),(-4.548,1.318,-.658)],cast,.045)
 pipe([(-3.436,.369,-1.773),(-3.436,.369,-1.718),(-3.758,.369,-1.718)],silver,.042)
 
-group('wwAir','07 | Aeration and twin blowers')
+group('wwAir','07 | Aeration tank')
 aeration_basin(4,2.87,4.02,8.18,2.165)
+group('wwBlowers','07c | Walkways and twin blowers')
 grate(3.967,2.246,-.965,4.106,.603)
 for v in [-1.244,-.687]:rail((1.94,2.246,v),(6.01,2.246,v))
 grate(1.777,2.246,2.423,.59,7.333)

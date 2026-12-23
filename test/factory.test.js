@@ -207,6 +207,36 @@ test('the wet well cutaway exposes the spinning propeller in both inlet views',(
   assert.ok(hub.distanceTo(impeller.getWorldPosition(new Vector3()))<.001)
 })
 
+test('only aeration water and foam ripple gently on the simulation clock',()=>{
+  const {plant,animate}=factory.estate
+  const surface=plant.getObjectByName('wwWaves').children[0]
+  const base=surface.geometry.attributes.position
+  surface.geometry.computeBoundingBox()
+  const size=surface.geometry.boundingBox.getSize(new Vector3())
+  assert.ok(size.x<=3.783 && size.z<=7.943,'foam stays within the water footprint')
+  const sample=t=>{
+    animate(t)
+    const point=new Vector3(),heights=[]
+    for(let i=0;i<base.count;i+=37){
+      surface.getVertexPosition(i,point)
+      assert.equal(point.x,base.getX(i))
+      assert.equal(point.z,base.getZ(i))
+      assert.ok(Math.abs(point.y-base.getY(i))<=.03501)
+      heights.push(point.y)
+    }
+    return heights
+  }
+  const start=sample(0),later=sample(1)
+  assert.ok(later.some((h,i)=>h-start[i]>.01))
+  assert.ok(later.some((h,i)=>h-start[i]<-.01))
+  assert.deepEqual(sample(1),later)
+  assert.deepEqual(sample(0),start)
+  for(const name of ['wwAir','wwBlowers','wwClarifier','wwInlet']){
+    for(const mesh of plant.getObjectByName(name).children)
+      assert.equal(mesh.geometry.morphAttributes.position,undefined)
+  }
+})
+
 test('the Blender treatment works clear the road and neighboring lots, with moving equipment',()=>{
   const {plant,group,animate}=factory.estate
   assert.equal(plant.parent,group)
