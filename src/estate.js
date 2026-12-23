@@ -11,12 +11,14 @@ export const plantLot={x:56,z:11,width:24,depth:18,height:9}
 // Inspection centres relative to the Blender foundation, followed by the
 // visible width, depth, height and camera angles.
 export const plantViews={
-  overview:[0,0,plantLot.width,plantLot.depth,plantLot.height,.32,.47],
-  inlet:[-8.2,.3,8.3,14,5.1,-.4,.68],
-  reactor:[0,-4,8.7,8.7,9.1,.13,.37],
-  aeration:[-.5,4.7,12,6.7,3.6,.18,.42],
-  clarifier:[7.3,-4.3,7.4,7,7.1,-.24,.44],
-  sludgePress:[9.5,3.4,5.5,7.5,5.2,-.4,.42],
+  overview:[-2.55,0,18,18,3.51,pi/4,.402,-1.117],
+  cipInlet:[-11.31,-3.18,2.35,3.15,2.95,-1.81,.46,.21],
+  inletMixer:[-7.65,6.25,7.2,4.2,2.67,pi/4,.382,-.76],
+  inlet:[-8.2,2.95,7.2,12,3.7,.51,.64],
+  reactor:[-7.29,-5.64,5.9,5.9,5.45,pi/4,.34],
+  aeration:[1.85,3.15,7.6,10,2.5,.88,.36],
+  clarifier:[-.69,-6.44,4.75,4.8,4.24,pi/4,.35],
+  sludgePress:[4.02,-5.74,4.1,6.5,3.1,.8,.44],
   pipeRack:[-19.5,-8,19,8,7,-.36,.34],
   drainRoute:[-44,-8,77,16,7,.055,1.12],
   drainPump:[-75.2,-6.8,3.8,3.4,5.9,.87,.59],
@@ -29,6 +31,7 @@ export const mixingDrainViews={
   drainPump:plantViews.drainPump,
   pipeRack:plantViews.pipeRack,
   drainValve:plantViews.drainValve,
+  cipInlet:plantViews.cipInlet,
   inlet:plantViews.inlet
 }
 // Coordinates and radii come directly from the Blender pipe runs.
@@ -255,7 +258,9 @@ export function makeEstate(shade,plantBytes,steel,drain){
     const assembly=new T.Group()
     assembly.name=name
     for(const {geometry,material} of parts){
-      const mesh=new T.Mesh(geometry,material)
+      const finish=name==='wwInlet'&&material.transparent
+        ? Object.assign(material.clone(),{opacity:.33}):material
+      const mesh=new T.Mesh(geometry,finish)
       mesh.castShadow=mesh.receiveShadow=!material.transparent&&!material.isMeshBasicMaterial
       assembly.add(mesh)
     }
@@ -275,7 +280,10 @@ export function makeEstate(shade,plantBytes,steel,drain){
     bridge.visible=!active
   }
   const rake=assemblies.get('wwRake'),bubbles=assemblies.get('wwBubbles')
-  rake.position.set(7.29,3.19,-4.28)
+  rake.position.set(-.69,1.986,-6.44)
+  // The submerged gearbox faces the diagonal opening in the balance tank.
+  const impeller=assemblies.get('wwImpeller'),axis=new T.Vector3(1,0,1).normalize()
+  impeller.position.set(-6.98,.837,6.45).addScaledVector(axis,.226)
   const bridge=new T.Group()
   bridge.name='CIP drain to treatment'
   group.add(bridge)
@@ -306,6 +314,7 @@ export function makeEstate(shade,plantBytes,steel,drain){
   const bandPose=new T.Matrix4().makeRotationZ(pi/2)
   function animate(t){
     rake.rotation.y=t*.23
+    impeller.quaternion.setFromAxisAngle(axis,t*1.6)
     bubbles.position.y=.086*Math.sin(t*5)
     bubbles.position.x=.033*Math.sin(t*3)
     for(let i=0;i<12;i++){

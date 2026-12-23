@@ -1,4 +1,6 @@
 const translations = {
+  treatmentPhoto:['Reference image','ภาพอ้างอิง','参考图'],
+  cipInlet:['CIP inlet connection','จุดต่อท่อน้ำทิ้ง CIP','CIP 排水接入口'],
   pipeRack:['Road pipe rack','สะพานท่อข้ามถนน','跨路管架'],
   drainPiping:['CIP drain to wastewater','ท่อน้ำทิ้ง CIP ไปบำบัด','CIP 排水至污水处理站'],
   drainGuide:['Follow the orange pipe from the CIP pump across the road to the treatment inlet.','ตามท่อสีส้มจากปั๊มน้ำทิ้ง CIP ข้ามถนนไปยังทางเข้าระบบบำบัด','沿橙色管道从 CIP 排水泵跨过道路，到达污水处理站入口。'],
@@ -17,6 +19,7 @@ const translations = {
   drainPump:['CIP drain pump','ปั๊มน้ำทิ้ง CIP','CIP 排水泵'],
   wastewater:['Wastewater treatment','ระบบบำบัดน้ำเสีย','废水处理站'],
   inlet:['Inlet and flotation','ทางน้ำเข้าและการลอยตะกอน','进水与气浮'],
+  inletMixer:['Inlet screen and mixer','ตะแกรงและเครื่องกวนน้ำเข้า','进水格栅与搅拌机'],
   reactor:['Reactor','ถังปฏิกรณ์','反应罐'],
   aeration:['Aeration basin','บ่อเติมอากาศ','曝气池'],
   clarifier:['Clarifier','ถังตกตะกอน','沉淀池'],

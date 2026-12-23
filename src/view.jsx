@@ -25,6 +25,7 @@ function createStudio(){
   const scene=new T.Group()
   const key=new T.DirectionalLight(0xfff2dc,2.16)
   key.position.set(-23,47,33)
+  scene.add(key.target)
   key.castShadow=true
   Object.assign(key.shadow.camera,{top:40,bottom:-39,left:-41,right:41,near:.5,far:195})
   key.shadow.mapSize.set(2048,2048)
@@ -58,7 +59,7 @@ function createStudio(){
   function illuminate({daylight,direct,amber,elevation,sunX,sunY,sunZ}){
     // At night keep a soft, cool key so the cutaway still has depth.
     const moon=Math.max(0,1-daylight*1.7)
-    key.position.set(sunX,sunY+moon,sunZ).normalize().multiplyScalar(100)
+    key.position.set(sunX,sunY+moon,sunZ).normalize().multiplyScalar(100).add(key.target.position)
     key.intensity=direct*(1.73+.29*elevation)+.54*moon
     key.color.set(0xfff3df).lerp(new T.Color(sunX>0?0xffc080:0xff9754),amber).lerp(new T.Color(0x91afff),moon)
     sky.intensity=.62+1.29*daylight
@@ -69,10 +70,13 @@ function createStudio(){
     fill.intensity=.27+.64*daylight
     ground.material.opacity=.055+.055*direct
   }
-  function surroundings(enabled){
-    key.shadow.camera.zoom=enabled ? .49 : 1
+  function surroundings(enabled,isolated=false){
+    const center=isolated?V(plantLot.x-2.55,0,plantLot.z):V()
+    key.position.sub(key.target.position).add(center)
+    key.target.position.copy(center)
+    key.shadow.camera.zoom=isolated?2.65:enabled ? .49 : 1
     key.shadow.camera.updateProjectionMatrix()
-    ground.position.y=enabled?-1.37:-1.08
+    ground.position.y=isolated?-1.119:enabled?-1.37:-1.08
     shadow.position.set(enabled?5:0,enabled?-1.36:-1.047,1)
     shadow.scale.set(enabled?1.72:1,enabled?1.91:1,1)
   }
@@ -200,12 +204,18 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,o
     factory.estate.group.visible=surroundings
     factory.estate.plant.visible=plant!=='drainValve'
     factory.estate.focusValve(!!valveViews[plant])
-    studio.surroundings(surroundings)
+    const isolated=plant==='overview'||plant==='inletMixer'
+    for(const obj of factory.estate.group.children){
+      if(obj!==factory.estate.plant&&obj!==factory.estate.bridge)obj.visible=!isolated
+    }
+    if(isolated)factory.estate.bridge.visible=false
+    stage.style.background=isolated?'white':''
+    studio.surroundings(surroundings,isolated)
     const cutaway=plant==='drainRoute'||plant==='drainPump'
-    factory.floors.forEach((group,i)=>{group.visible=!inspect&&(!cutaway||i===0)&&(!floor||floor===i+1)})
+    factory.floors.forEach((group,i)=>{group.visible=!isolated&&!inspect&&(!cutaway||i===0)&&(!floor||floor===i+1)})
     factory.focusProduction(plant==='drainPump'?'drainPump':section)
-    studio.ground.visible=factory.floors[0].visible
-    studio.shadow.visible=studio.ground.visible&&!section
+    studio.ground.visible=isolated||factory.floors[0].visible
+    studio.shadow.visible=!isolated&&studio.ground.visible&&!section
     if(moved)moveFloors(positions,instant)
     else stack=null
     renderer.shadowMap.needsUpdate=true
@@ -433,7 +443,7 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,o
         plan=false;opts.top=false;onRotate()
         if(!visible&&!opts.lines&&!opts.exploded){
           factory.estate.group.visible=true
-          studio.surroundings(true)
+          studio.surroundings(true,opts.plant==='overview')
           renderer.shadowMap.needsUpdate=true
         }
         if(!visible)moveFloors(floorPositions(false,opts.exploded))

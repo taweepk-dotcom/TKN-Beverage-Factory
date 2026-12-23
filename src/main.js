@@ -11,6 +11,7 @@ import {plantViews,valveTags,mixingDrainViews} from './estate.js'
 import scadaURL from '../TKN-SCADA-Control-Room.png?inline'
 import packingURL from '../Packing Machines.jpeg?inline'
 import welcomeURL from '../blender/Welcome.png?inline'
+import treatmentReference from '../blender/TreatmentReference.jpeg?inline'
 
 const interiors={1:{title:'packingLine',url:packingURL},2:{title:'controlRoom',url:scadaURL},5:{title:'lobbyView',url:welcomeURL}}
 import {clockText,localMinutes,lightAt} from './lighting'
@@ -162,6 +163,7 @@ function menu(){
   }
   if(state.plant){
     $('#menu').innerHTML=`<div class="heading"><h2>${t('wastewater')}</h2>${button('PanelLeftClose','collapse','collapse')}</div>
+      <button class="plantLink" id="treatmentPhoto">${icon('Scan')}${t('treatmentPhoto')}${icon('MoveUpRight')}</button>
       <button class="plantLink" data-plant="${valveTags[0]}">${icon('Waypoints')}${t('processValves')}${icon('MoveUpRight')}</button>
       <div id="floors">${Object.keys(plantViews).map((key,i)=>`<button data-plant="${key}" aria-pressed="${state.plant===key}">
         <b>${i?String(i).padStart(2,'0'):icon('Building2')}</b>${t(key)}${icon('Next')}</button>`).join('')}</div>
@@ -468,6 +470,12 @@ function showInterior(inside,spraying=false){
   $(spraying?'#sprayBalls':inside?'#agitator':'#exterior').focus({preventScroll:true})
 }
 const actions={
+  treatmentPhoto(){
+    modal('interiorPhoto','treatmentPhoto','<img>')
+    const image=dialog.querySelector('img')
+    image.alt=t('wastewater')
+    image.src=treatmentReference
+  },
   interior(){
     const {title,url}=interiors[state.id]
     if(state.id===1){

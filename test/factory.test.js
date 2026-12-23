@@ -54,6 +54,12 @@ function ring(meshes,name,center,axis,radius,instance=0){
   assert.ok(points.length>=8,name+' connection at '+center.toArray())
 }
 
+test('the replacement skid meets the existing T01-T04 header at the heated supply tee',()=>{
+  const tee=new Vector3(-21.82,4.02,2.32)
+  ring(factory.pickables,'cipSupply',tee,'x',.075)
+  ring(factory.pickables,'sprayHeader',tee,'y',.071)
+})
+
 test('all eight spray lances meet their respective CIP drops',()=>{
   const floor=factory.floors[0].children.filter(o=>o.isInstancedMesh)
   factory.focusProduction('spraySupply')
@@ -88,7 +94,7 @@ test('Mixing drain view frames the CIP skid, crossing and entire treatment lot',
     assert.ok(Math.abs(u-x-dx)<width/2&&Math.abs(v-z-dz)<depth/2)
   }
   assert.ok(height>=plantLot.height)
-  for(const key of ['drainPump','pipeRack','drainValve','inlet'])assert.equal(mixingDrainViews[key],plantViews[key])
+  for(const key of ['drainPump','pipeRack','drainValve','cipInlet','inlet'])assert.equal(mixingDrainViews[key],plantViews[key])
   for(const lang of languages)for(const key of ['drainPiping','drainGuide',...Object.keys(mixingDrainViews)])
     assert.notEqual(translator(lang)(key),key)
 })
@@ -122,7 +128,11 @@ test('CIP discharge joints meet and the bridge clears the four east lanes',()=>{
   for(const [x,z,left,right] of [[0,4.78,'drainWest','drainEast'],[28,2.72,'drainEast','drainSpan']]){
     for(const part of [left,right])ring(pipe,part,new Vector3(x,5.51,z),'x',.134)
   }
-  ring(pipe,'drainSpan',new Vector3(plantLot.x-11.31,1.76,plantLot.z-2.76),'z',.134)
+  const inlet=new Vector3(44.69,1.76,8.24)
+  const {plant}=factory.estate
+  plant.updateWorldMatrix(true,true)
+  ring(pipe,'drainSpan',inlet,'z',.134)
+  ring(plant.getObjectByName('wwPipes').children,'wwPipes',inlet,'z',.134)
   const ray=new Raycaster(new Vector3(),new Vector3(0,1,0))
   for(let lane=0;lane<4;lane++){
     const {x}=lanePose(lane,0)
@@ -158,6 +168,43 @@ test('five wastewater valves fit their pipe gaps and switch independently',()=>{
     }
     setPlantValve(tag,true)
   }
+})
+
+test('the diagonal overview aligns the new plinth, reactor, clarifier and rotating rake',()=>{
+  const {plant}=factory.estate
+  const [cx,cz,w,d,,yaw]=plantViews.overview
+  const base=plant.getObjectByName('wwSite').children[0].geometry
+  base.computeBoundingBox()
+  const center=base.boundingBox.getCenter(new Vector3())
+  const size=base.boundingBox.getSize(new Vector3())
+  assert.ok(Math.hypot(center.x-cx,center.z-cz)<.001)
+  assert.deepEqual([size.x,size.z,yaw],[w,d,Math.PI/4])
+  const rake=plant.getObjectByName('wwRake')
+  assert.equal(rake.position.x,plantViews.clarifier[0])
+  assert.equal(rake.position.z,plantViews.clarifier[1])
+  assert.ok(plantViews.reactor[0]<cx&&plantViews.reactor[1]<cz)
+  assert.ok(plantViews.aeration[0]>cx&&plantViews.aeration[1]>cz)
+})
+
+test('the wet well cutaway exposes the spinning propeller in both inlet views',()=>{
+  const {plant,animate}=factory.estate
+  const impeller=plant.getObjectByName('wwImpeller')
+  const inlet=plant.getObjectByName('wwInlet')
+  animate(0)
+  plant.updateWorldMatrix(true,true)
+  const hub=impeller.getWorldPosition(new Vector3())
+  for(const view of [plantViews.overview,plantViews.inletMixer]){
+    const [, , , , ,yaw,pitch]=view
+    const eye=new Vector3().setFromSphericalCoords(10,Math.PI/2-pitch,yaw).add(hub)
+    const ray=new Raycaster(eye,hub.clone().sub(eye).normalize())
+    const hits=ray.intersectObjects([inlet,impeller],true)
+    assert.ok(hits[0].object.material.transparent)
+    assert.equal(hits.find(hit=>!hit.object.material.transparent).object.parent,impeller)
+  }
+  const initial=impeller.quaternion.clone()
+  animate(1)
+  assert.ok(initial.angleTo(impeller.quaternion)>1)
+  assert.ok(hub.distanceTo(impeller.getWorldPosition(new Vector3()))<.001)
 })
 
 test('the Blender treatment works clear the road and neighboring lots, with moving equipment',()=>{

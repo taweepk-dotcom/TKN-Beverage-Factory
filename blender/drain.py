@@ -93,7 +93,7 @@ for x in [29,33.24,39.56,43.68]:flange(x,crossing)
 for x in [30.45,34.53,38.41,42.18]:arrow(x,crossing)
 for h in [2.36,4.66]:collar((44.28,h,crossing),Y,.14)
 for z in [5.91,7.88]:collar((44.69,1.76,z),Z,.14)
-cyl('Inlet tee',outlet,.168,.53,steel,Y,24)
+# The receiving tee and flange belong to the treatment skid.
 for x,z in [(44.28,4.13),(44.69,6.98)]:
     box('Inlet support',(x,.443,z),(.115,2.25,.115),navy)
     box('Pipe shoe',(x,1.57,z),(.499,.12,.24),steel)
@@ -150,8 +150,22 @@ bpy.context.view_layer.update()
 p.export_web('drain.bin')
 drain_valve.key_states(scene)
 
-# Embed both existing assemblies in the native scene for inspection of the joints.
-for file,offset in [('TKN-CIP',(-22.5,0,-.1)),('TKN-Wastewater',(56,-.685,11))]:
+# The mixer assembly already contains the skid at -13.5 m. Translate its
+# roots together so the spray header and drain meet in one editable scene.
+with bpy.data.libraries.load(str(here/'TKN-Mixer-CIP.blend'),link=False) as (src,dst):
+    dst.scenes=[name for name in src.scenes if 'Mixer CIP distribution' in name]
+mixing=dst.scenes[0]
+bay=bpy.data.collections.new('Mixing | CIP and T01-T04')
+scene.collection.children.link(bay)
+for col in mixing.collection.children:
+    bay.children.link(col)
+for ob in mixing.collection.objects:
+    if ob.instance_type=='COLLECTION':bay.objects.link(ob)
+for ob in bay.all_objects:
+    if not ob.parent:ob.location+=xyz((-9,0,-.1))
+bpy.data.scenes.remove(mixing)
+
+for file,offset in [('TKN-Wastewater',(56,-.685,11))]:
     with bpy.data.libraries.load(str(here/(file+'.blend')),link=False) as (src,dst):
         dst.collections=[n for n in src.collections if ' | ' in n]
     parent=bpy.data.collections.new(file)
@@ -182,7 +196,9 @@ for x in [-14,13,36,56]:
     light.energy=4800
     light.size=14
     aim(light,(x-5,16,11),(x,2,3))
-for name,pos,target,width in [('PipeRack',(26,13,24),(37,3,3),25),('DrainRoute',(24,49,67),(20,2,5),101)]:
+for name,pos,target,width in [('PipeRack',(26,13,24),(37,3,3),25),('DrainRoute',(24,49,67),(20,2,5),101),
+                              ('TreatmentInlet',(36,6,7),(44.69,1.76,8.24),7.8),
+                              ('SkidConnections',(-23,16,19),(-18.36,2.45,-.1),20)]:
     cam=bpy.data.cameras.new(name)
     cam.type='ORTHO'
     cam.ortho_scale=width
