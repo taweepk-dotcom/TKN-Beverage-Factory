@@ -144,8 +144,6 @@ def headworks_screen(x,h,z,drive):
         rod('Wedge wire',belt(u,0,.035),belt(u,1,.035),.006,rib,6)
     for j in range(29):
         rod('Cross wire',belt(-.416,j/28,.039),belt(.416,j/28,.039),.005,rib,6)
-    for j in range(5):
-        rod('Rake blade',belt(-.442,j/4,.058),belt(.442,j/4,.058),.031,cast,6)
     for s in sides:rod('Belt guide',belt(s*.438,0,.043),belt(s*.438,1,.043),.039,steel,6)
     for scale,depth,c in [(1,0,coal),(.8,.009,p.yellow)]:
         mesh('Warning triangle',[at(u*scale,1.547+dy*scale,.396-.419*dy+depth)

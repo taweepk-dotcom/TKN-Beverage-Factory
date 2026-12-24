@@ -5,6 +5,7 @@ import { addRoad } from './road.js'
 import { addPackingLine } from './packing.js'
 import { mixerAssembly } from './mixer.js'
 import { productionAssets } from './production.js'
+import cipMotion from './cip-motion.json' with {type:'json'}
 import { makeEstate } from './estate.js'
 import { addEnvelope } from './envelope.js'
 
@@ -20,13 +21,28 @@ const round = new Map()
 const axis = new T.Vector3(0,1,0)
 const v = (x,y,z)=>new T.Vector3(x,y,z)
 const pi = Math.PI
+// Isolate the inspected stage so the front control cabinet and heater
+// don't obscure the pump strokes or the levels in the back row.
+const cipStages={
+  cipLevels:['Tanks','Solution1','Solution2','Solution3','Float0','Float1','Float2','Float3','Float4'],
+  cipHeater:['Supply','SupplyRotor','SupplyDial','HeaterDial'],
+  cipDosing:['Supply','Plunger0','Plunger1','SupplyRotor','SupplyDial','HeaterDial'],
+  cipWash:['Process','WashHead','Supply','SupplyRotor','SupplyDial','HeaterDial'],
+  cipRecovery:['Return','Meter','FlowWheel','ReturnRotor','ReturnDial'],
+  cipHmi:['Panel','HMI']
+}
 
 // Assemble static parts in local coordinates, then batch them by material and shape.
 export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes,cipBytes,plantBytes,drainBytes,sprayBytes) {
   const mixer=mixerAssembly(mixerBytes,sprayBytes)
   const assets=productionAssets(productionBytes,mixer.steel)
   for(const [name,parts] of mixer.spray)assets.set(name,parts)
-  const cip=productionAssets(cipBytes,mixer.steel)
+  const brushed=Object.assign(mixer.steel.clone(),{roughness:.36,metalness:.75})
+  const polished=Object.assign(mixer.steel.clone(),{roughness:.18,metalness:.91})
+  const cip=productionAssets(cipBytes,brushed)
+  for(const [name,parts] of cip){
+    if(cipMotion[name])for(const part of parts)if(part.material===brushed)part.material=polished
+  }
   const drain=productionAssets(drainBytes,mixer.steel)
   assets.set('drainPump',drain.get('drainPump'))
   for(const [name,parts] of cip)assets.set(name,parts)
@@ -162,6 +178,8 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     part(quad,x,y,z+.075,w*1.47,.94,1,color,glow)
   }
   function setLights(strength){
+    brushed.envMapIntensity=1-.28*strength
+    polished.envMapIntensity=1.15-.36*strength
     estate.illuminate(strength)
     mixer.light(strength)
     for(const [source,property,max] of lamps)source[property]=strength*max
@@ -386,7 +404,28 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
   }
   function mixing(){
     for(const name of mixer.spray.keys())if(name!=='washJets')asset(name)
-    for(const name of cip.keys())asset(name,-13.5)
+    // Blender exports each moving part relative to its mechanical pivot.
+    at(-13.5,0,0,0,()=>{
+      for(const name of cip.keys()){
+        const drive=cipMotion[name]
+        if(!drive){asset(name);continue}
+        const {origin:[x,y,z],speed,amplitude,phase,mode}=drive
+        animateGroup((m,t)=>{
+          const angle=t*speed+phase
+          const stroke=amplitude*Math.sin(angle)
+          switch(mode){
+            case 'spinZ':m.makeRotationZ(angle);break
+            case 'spinY':m.makeRotationY(angle);break
+            case 'dial':m.makeRotationZ(stroke);break
+            case 'level':m.makeScale(1,1+stroke,1);break
+            case 'scan':return m.makeTranslation(x+stroke,y,z)
+            case 'lift':return m.makeTranslation(x,y+stroke,z)
+            default:throw new Error('Unknown CIP motion '+mode)
+          }
+          m.setPosition(x,y,z)
+        },()=>asset(name))
+      }
+    })
     // Blender's pump pivot is at (-19, 0, 0) in L1 coordinates.
     asset('drainPump',-10,0,.1)
     let n=0
@@ -925,6 +964,11 @@ export function makeFactory(mixerBytes,scadaPhoto,productionBytes,receptionBytes
     mesh.userData.reception=items[0].inLobby
     mesh.userData.scada=items[0].controlRoom
     mesh.userData.cip=shape.name.startsWith('TKN/cip')||shape.name.startsWith('TKN/drainPump/')
+    if(mesh.userData.cip){
+      const key=shape.name.split('/')[1]
+      for(const [stage,parts] of Object.entries(cipStages))
+        mesh.userData[stage]=key==='cip'||parts.some(part=>key==='cip'+part)
+    }
     mesh.userData.washOnly=shape===mixer.outline.geometry||shape===mixer.parts.rotor||shape.name.startsWith('TKN/washJets/')
     if(mesh.userData.washOnly)mesh.visible=false
     mesh.userData.spraySupply=mesh.userData.washOnly||mesh.userData.cip||shape===mixer.parts.frame||

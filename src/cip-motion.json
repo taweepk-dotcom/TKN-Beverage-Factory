@@ -1,0 +1,200 @@
+{
+  "cipWashHead": {
+    "origin": [
+      2.46,
+      2.38,
+      0.15
+    ],
+    "mode": "spinY",
+    "speed": 0.74,
+    "amplitude": 1,
+    "phase": 0
+  },
+  "cipHMI": {
+    "origin": [
+      -0.25,
+      1.592,
+      4.122
+    ],
+    "mode": "scan",
+    "speed": 1.8,
+    "amplitude": 0.319,
+    "phase": 0
+  },
+  "cipFloat0": {
+    "origin": [
+      -3.4699999999999998,
+      2.61,
+      -2.197
+    ],
+    "mode": "lift",
+    "speed": 0.32,
+    "amplitude": 0.048,
+    "phase": 0
+  },
+  "cipFloat1": {
+    "origin": [
+      -1.85,
+      2.37,
+      -2.342
+    ],
+    "mode": "lift",
+    "speed": 0.38,
+    "amplitude": 0.076,
+    "phase": 1
+  },
+  "cipSolution1": {
+    "origin": [
+      -1.49,
+      0.76,
+      -3
+    ],
+    "mode": "level",
+    "speed": 0.38,
+    "amplitude": 0.047204968944099375,
+    "phase": 1
+  },
+  "cipFloat2": {
+    "origin": [
+      -0.38,
+      2.51,
+      -2.342
+    ],
+    "mode": "lift",
+    "speed": 0.44,
+    "amplitude": 0.076,
+    "phase": 2
+  },
+  "cipSolution2": {
+    "origin": [
+      -0.02,
+      0.76,
+      -3
+    ],
+    "mode": "level",
+    "speed": 0.44,
+    "amplitude": 0.043428571428571434,
+    "phase": 2
+  },
+  "cipFloat3": {
+    "origin": [
+      1.0899999999999999,
+      2.28,
+      -2.342
+    ],
+    "mode": "lift",
+    "speed": 0.5,
+    "amplitude": 0.076,
+    "phase": 3
+  },
+  "cipSolution3": {
+    "origin": [
+      1.45,
+      0.76,
+      -3
+    ],
+    "mode": "level",
+    "speed": 0.5,
+    "amplitude": 0.05,
+    "phase": 3
+  },
+  "cipFloat4": {
+    "origin": [
+      2.5700000000000003,
+      2.15,
+      -2.342
+    ],
+    "mode": "lift",
+    "speed": 0.56,
+    "amplitude": 0.076,
+    "phase": 4
+  },
+  "cipPlunger0": {
+    "origin": [
+      -2.27,
+      0.935,
+      0.21
+    ],
+    "mode": "lift",
+    "speed": 4.2,
+    "amplitude": 0.052,
+    "phase": 0.0
+  },
+  "cipPlunger1": {
+    "origin": [
+      -1.49,
+      0.935,
+      0.21
+    ],
+    "mode": "lift",
+    "speed": 4.2,
+    "amplitude": 0.052,
+    "phase": 3.141592653589793
+  },
+  "cipSupplyRotor": {
+    "origin": [
+      -2.89,
+      0.67,
+      2.543
+    ],
+    "mode": "spinZ",
+    "speed": 3.31,
+    "amplitude": 1,
+    "phase": 0
+  },
+  "cipReturnRotor": {
+    "origin": [
+      2.53,
+      0.67,
+      3.1029999999999998
+    ],
+    "mode": "spinZ",
+    "speed": 3.84,
+    "amplitude": 1,
+    "phase": 0
+  },
+  "cipSupplyDial": {
+    "origin": [
+      -2.52,
+      0.926,
+      2.4779999999999998
+    ],
+    "mode": "dial",
+    "speed": 1.02,
+    "amplitude": 0.23,
+    "phase": 0
+  },
+  "cipHeaterDial": {
+    "origin": [
+      -1.553,
+      1.393,
+      2.921
+    ],
+    "mode": "dial",
+    "speed": 1.25,
+    "amplitude": 0.23,
+    "phase": 1
+  },
+  "cipReturnDial": {
+    "origin": [
+      1.73,
+      0.977,
+      3.038
+    ],
+    "mode": "dial",
+    "speed": 1.48,
+    "amplitude": 0.23,
+    "phase": 2
+  },
+  "cipFlowWheel": {
+    "origin": [
+      2.116,
+      0.67,
+      3.089
+    ],
+    "mode": "spinZ",
+    "speed": -2.42,
+    "amplitude": 1,
+    "phase": 0
+  }
+}

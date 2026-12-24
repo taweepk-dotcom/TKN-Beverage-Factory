@@ -207,6 +207,36 @@ test('the wet well cutaway exposes the spinning propeller in both inlet views',(
   assert.ok(hub.distanceTo(impeller.getWorldPosition(new Vector3()))<.001)
 })
 
+test('skid drives follow the simulation clock while metal housings stay fixed',()=>{
+  const {plant,animate}=factory.estate
+  const part=name=>plant.getObjectByName('ww'+name)
+  const rotors=['Impeller','Roller0','Roller1','Agitator','Rake','Auger','Fan0','Fan1','Fan2','Fan3']
+  const frames=['Inlet','Float','Reactor','Clarifier','Blowers','Press','Guards']
+  const bars=[0,1,2,3].map(i=>part('Screen'+i))
+  const pose=(names)=>names.map(name=>part(name).matrixWorld.toArray())
+  animate(0)
+  plant.updateMatrixWorld(true)
+  const initial=pose(rotors),fixed=pose(frames),start=bars.map(b=>b.position.clone())
+  const polish=part('Auger').children[0].material
+  const brushed=part('Guards').children[0].material
+  assert.ok(polish.roughness<brushed.roughness&&polish.metalness>brushed.metalness)
+  for(const t of [1,3,8]){
+    animate(t)
+    plant.updateMatrixWorld(true)
+    assert.deepEqual(pose(frames),fixed)
+    pose(rotors).forEach((matrix,i)=>{
+      assert.notDeepEqual(matrix,initial[i])
+      assert.deepEqual(matrix.slice(12),initial[i].slice(12))
+    })
+    const sorted=bars.map(b=>b.position.y).sort((a,b)=>a-b)
+    for(let i=1;i<4;i++)assert.ok(Math.abs(sorted[i]-sorted[i-1]-1.265/4)<1e-6)
+  }
+  animate(0)
+  plant.updateMatrixWorld(true)
+  assert.deepEqual(pose(rotors),initial)
+  assert.deepEqual(bars.map(b=>b.position),start)
+})
+
 test('only aeration water and foam ripple gently on the simulation clock',()=>{
   const {plant,animate}=factory.estate
   const surface=plant.getObjectByName('wwWaves').children[0]
@@ -261,6 +291,32 @@ test('the Blender treatment works clear the road and neighboring lots, with movi
   animate(1)
   assert.equal(rake.rotation.y,angle)
   assert.equal(foam.position.y,level)
+})
+
+test('CIP inspection views expose all 18 drives and reproduce the same pose on replay',()=>{
+  const meshes=factory.floors[0].children.filter(o=>o.userData.cip)
+  const moving=meshes.filter(o=>o.instanceMatrix.usage===DynamicDrawUsage)
+  const names=new Set(moving.map(o=>o.geometry.name.split('/')[1]))
+  assert.equal(names.size,18)
+  for(const [key] of inspections[2]){
+    if(!key.startsWith('cip')||key==='cip')continue
+    factory.focusProduction(key)
+    assert.ok(moving.some(o=>o.visible),key)
+    for(const o of moving)if(o.visible)names.delete(o.geometry.name.split('/')[1])
+  }
+  assert.equal(names.size,0)
+  factory.focusProduction('cip')
+  const sample=t=>{
+    factory.animate(t)
+    return meshes.map(o=>o.instanceMatrix.array.slice())
+  }
+  const a=sample(0),b=sample(.7)
+  meshes.forEach((o,i)=>{
+    if(moving.includes(o))assert.notDeepEqual(a[i],b[i],o.geometry.name)
+    else assert.deepEqual(a[i],b[i],o.geometry.name)
+  })
+  assert.deepEqual(sample(0),a)
+  factory.focusProduction(null)
 })
 
 test('the widened ground floor contains a selectable Blender CIP skid west of the mixers',()=>{

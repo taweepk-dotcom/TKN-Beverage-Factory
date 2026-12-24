@@ -1,5 +1,6 @@
 import * as T from 'three'
 import valveLayout from './plant-valves.json' with {type:'json'}
+import motion from './plant-motion.json' with {type:'json'}
 export const valveTags=Object.keys(valveLayout)
 import {cityEnd, roadNorth, roadEast} from './road.js'
 import {productionAssets} from './production.js'
@@ -295,12 +296,15 @@ export function makeEstate(shade,plantBytes,steel,drain){
   plant.position.set(plantLot.x,lawn+.17,plantLot.z)
   group.add(plant)
   const assemblies=new Map()
-  for(const [name,parts] of productionAssets(plantBytes,steel)){
+  const brushed=Object.assign(steel.clone(),{roughness:.37,metalness:.74})
+  const machined=Object.assign(steel.clone(),{roughness:.2,metalness:.9})
+  for(const [name,parts] of productionAssets(plantBytes,brushed)){
     const assembly=new T.Group()
     assembly.name=name
     for(const {geometry,material} of parts){
-      const finish=name==='wwInlet'&&material.transparent
-        ? Object.assign(material.clone(),{opacity:.33}):material
+      let finish=material
+      if(material===brushed&&motion[name])finish=machined
+      if(name==='wwInlet'&&material.transparent)finish=Object.assign(material.clone(),{opacity:.33})
       const mesh=new T.Mesh(geometry,finish)
       mesh.castShadow=mesh.receiveShadow=!material.transparent&&!material.isMeshBasicMaterial
       assembly.add(mesh)
@@ -320,12 +324,20 @@ export function makeEstate(shade,plantBytes,steel,drain){
     }
     bridge.visible=!active
   }
-  const rake=assemblies.get('wwRake'),bubbles=assemblies.get('wwBubbles')
+  const bubbles=assemblies.get('wwBubbles')
   const ripple=aerationWaves(assemblies.get('wwWaves'))
-  rake.position.set(-.69,1.986,-6.44)
-  // The submerged gearbox faces the diagonal opening in the balance tank.
-  const impeller=assemblies.get('wwImpeller'),axis=new T.Vector3(1,0,1).normalize()
-  impeller.position.set(-6.98,.837,6.45).addScaledVector(axis,.226)
+  // Restore the local Blender pivots. Travel vectors encode the full screen stroke.
+  const drives=Object.entries(motion).map(([name,spec])=>{
+    const part=assemblies.get(name)
+    const origin=new T.Vector3(...spec.origin),axis=new T.Vector3(...spec.axis)
+    part.position.copy(origin)
+    if(spec.travel){
+      part.position.addScaledVector(axis,spec.phase)
+      return t=>part.position.copy(origin).addScaledVector(axis,(spec.phase+t*spec.speed)%1)
+    }
+    axis.normalize()
+    return t=>part.quaternion.setFromAxisAngle(axis,t*spec.speed)
+  })
   const bridge=new T.Group()
   bridge.name='CIP drain to treatment'
   group.add(bridge)
@@ -356,8 +368,7 @@ export function makeEstate(shade,plantBytes,steel,drain){
   const bandPose=new T.Matrix4().makeRotationZ(pi/2)
   function animate(t){
     ripple(t)
-    rake.rotation.y=t*.23
-    impeller.quaternion.setFromAxisAngle(axis,t*1.6)
+    for(const drive of drives)drive(t)
     bubbles.position.y=.086*Math.sin(t*5)
     bubbles.position.x=.033*Math.sin(t*3)
     for(let i=0;i<12;i++){
@@ -404,6 +415,8 @@ export function makeEstate(shade,plantBytes,steel,drain){
     group.add(mesh)
   }
   function illuminate(strength){
+    brushed.envMapIntensity=1-.28*strength
+    machined.envMapIntensity=1.16-.36*strength
     windows.color.setRGB(.074+.93*strength,.155+.83*strength,.21+.66*strength)
   }
   return {group,illuminate,plant,bridge,animate,setDrainOpen,setPlantValve,focusValve}

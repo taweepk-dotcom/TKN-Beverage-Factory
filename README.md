@@ -4,7 +4,9 @@ The ground-floor departments cover 1,431 m² (54 × 26.5 m), up 50% from 954 m²
 
 Open **Mixing (SCADA) → Clean-in-Place (CIP)** to isolate the cleaning skid. Orbit to inspect the four solution tanks, instrumented buffer, duplex dosing pumps, plate heater, spray ball, basket strainer, drain and PLC. Colored markers identify supply (blue), recovery (green) and chemical dosing (purple). The fifth vessel is modeled as a buffer because its duty is unspecified in the skid reference. Select **Overview** to return to the mixers. This illustrative loop has its own cutaway process vessel and simulated instrumentation.
 
-The editable [Blender assembly](blender/TKN-CIP.blend) and [preview](blender/CIP.png) come from `blender/cip.py`. Run `blender -b --factory-startup --python-exit-code 1 -P blender/cip.py -P blender/preview.py -- CIP` from the project root with Blender 5.2 to rebuild them and `src/cip.bin`.
+Use **View** in Mixing to inspect tank levels, the supply pump and heater, dosing pumps, rotary spray head, filter and return pump, or control panel. Pause production to freeze the mechanisms. Speeds, strokes, liquid levels and gauge readings are illustrative. The inspection windows expose the impellers while the casings remain fixed.
+
+The editable [Blender assembly](blender/TKN-CIP.blend) and [preview](blender/CIP.png) come from `blender/cip.py`. Run `blender -b --factory-startup --python-exit-code 1 -P blender/cip.py -P blender/preview.py -- CIP` from the project root with Blender 5.2 to rebuild them, `src/cip.bin` and `src/cip-motion.json`. Rebuild the mixer assembly with `blender/spray.py` before rebuilding the combined model with `blender/drain.py`.
 
 With Node.js 22.12+ installed, run `npm ci` and then `npm run build` in the project folder. Open the generated `dist/index.html` directly in a WebGL 2 browser. The standalone file contains the geometry generator, renderer, controls and signs. Thai and Simplified Chinese use the available system fonts.
 

@@ -194,7 +194,7 @@ function setup(stage,{onSelect,onInterior,onEquipment,onMove,onRotate,onMinute,o
     selected=id;visible=floor;plan=top
     const d=spaces[id]
     const preset=inspections[id]?.find(([key])=>key===opts.equipment)
-    const section=id===5?(preset?'reception':'hr'):id===1?'packing':opts.equipment==='spraySupply'?'spraySupply':opts.equipment==='cip'?'cip':preset?.[0]==='controlRoom'?'scada':preset?.[0]==='pumps'?'pumps':null
+    const section=id===5?(preset?'reception':'hr'):id===1?'packing':opts.equipment==='spraySupply'?'spraySupply':preset?.[0].startsWith('cip')?preset[0]:preset?.[0]==='controlRoom'?'scada':preset?.[0]==='pumps'?'pumps':null
     const portrait=width<550&&height>width*1.23
     // In plan view the upper storeys spread north, clear of the ground floor.
     const positions=floorPositions(top&&!floor,exploded)

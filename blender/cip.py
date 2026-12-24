@@ -1,5 +1,6 @@
 """Blender 5.2 | Cleaning skid for the west mixing bay, in metres."""
 import sys
+import json
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import production as p
@@ -13,6 +14,31 @@ dosing = material('Dosing', '8933bf')
 orange = material('Caustic', 'ed671a')
 water = material('Supply', '1078e9')
 base = material('Deck', 'bbcbd4')
+polish=material('Machined stainless','dbe5ee','inox',.18)
+glaze=material('Sight shell','c0e0ea','glass')
+motions={}
+def drive(key,origin,mode,speed,amplitude=1,phase=0):
+    """Use the same pivot, radians per second and stroke in Blender and WebGL."""
+    root=p.group('cip'+key,'07 | CIP '+key,origin)
+    motions[p.batch]=dict(origin=origin,mode=mode,speed=speed,amplitude=amplitude,phase=phase)
+    time=f'((frame-1)*{scene.render.fps_base/scene.render.fps!r}*{speed}+{phase})'
+    if mode in ('spinZ','spinY','dial'):
+        root.rotation_mode='AXIS_ANGLE'
+        root.rotation_axis_angle=(0,*xyz(Y if mode=='spinY' else Z))
+        root.driver_add('rotation_axis_angle',0).driver.expression=(
+            f'{amplitude}*sin({time})' if mode=='dial' else time)
+    elif mode=='level':
+        root.driver_add('scale',2).driver.expression=f'1+{amplitude}*sin({time})'
+    else:
+        # Parent carries the site translation in both linked assemblies.
+        mount=bpy.data.objects.new(key+' mount',None)
+        p.collection.objects.link(mount)
+        mount.location=root.location.copy()
+        root.parent=mount
+        root.location=(0,0,0)
+        i=0 if mode=='scan' else 2
+        root.driver_add('location',i).driver.expression=f'{amplitude}*sin({time})'
+
 p.group('cip', '01 | Containment deck')
 box('Skid', (0,.085,0), (8.1,.14,8.7), dark,.06)
 box('Deck', (0,.16,0), (8,.04,8.6), base,.02)
@@ -68,18 +94,22 @@ def pump(x,z,h):
         a=i*pi/10
         cyl('Motor fin',(x+.18*cos(a),h+.18*sin(a),z-.47),.015,.46,cast,Z,8)
     cyl('Coupling',(x,h,z-.19),.126,.18,bright,Z)
-    cyl('Volute',(x,h,z),.25,.26,cast,Z,40)
-    cyl('Cover',(x,h,z+.14),.211,.044,steel,Z,40)
-    cyl('Hub',(x,h,z+.184),.108,.057,bright,Z)
+    cyl('Volute',(x,h,z-.025),.25,.21,cast,Z,40)
+    cyl('Impeller recess',(x,h,z+.083),.222,.012,dark,Z,40)
+    cyl('Inspection window',(x,h,z+.165),.212,.016,glaze,Z,40)
+    for j in range(40):
+        def edge(k):return (x+.226*sin(k*pi/20),h+.226*cos(k*pi/20),z+.133)
+        rod('Cover rim',edge(j),edge(j+1),.035,steel,12)
     for j in range(8):
         a=j*pi/4
-        cyl('Bolt',(x+.17*sin(a),h+.17*cos(a),z+.176),.018,.03,dark,Z,6)
+        cyl('Bolt',(x+.226*sin(a),h+.226*cos(a),z+.169),.018,.03,dark,Z,6)
 
 p.group('cipTanks','02 | Water, chemicals and instrumented buffer')
-glaze=material('Sight shell','c0e0ea','glass')
 fluids=[steel,material('Alkaline solution','ceae76'),material('Acid solution','d7cf75'),
         material('Sanitizing solution','76b9cc'),steel]
 xs=[-3.11,-1.49,-.02,1.45,2.93]
+levels=[2.61,2.37,2.51,2.28,2.15]
+floats=[]
 for i,(x,name) in enumerate(zip(xs,['FRESH WATER','CAUSTIC','ACID','SANITIZER','BUFFER'])):
     z=-3
     r=.755 if i==0 else .61
@@ -87,10 +117,16 @@ for i,(x,name) in enumerate(zip(xs,['FRESH WATER','CAUSTIC','ACID','SANITIZER','
     for s in sides:
         for t in sides:foot(x+s*r*.63,z+t*r*.63,.773)
     if 0<i<4:
-        level=[0,2.37,2.51,2.28][i]
         cyl('Sight shell',(x,(top+.76)/2,z),r,top-.76,glaze,Y,64)
-        cyl(name+' liquid',(x,(level+.76)/2,z),r-.017,level-.76,fluids[i],Y,64)
     else:cyl(name,(x,(top+.76)/2,z),r,top-.76,steel,Y,64)
+    u,v=x-.36,z+r+.048
+    floats.append((u,levels[i],v))
+    cyl('Level glass',(u,1.83,v),.049,1.75,glaze,Y,20)
+    for y in [.965,2.695]:
+        cyl('Level union',(u,y,v),.067,.092,cast,Y,20)
+        cyl('Tank port',(u,y,v-.101),.039,.226,steel,Z)
+    for k in range(15):
+        box('Level mark',(u-.083,1.06+k*.11,v),(.067 if k%5==0 else .035,.012,.015),dark)
     for h in [.76,top]:cyl('Sanitary rim',(x,h,z),r+.009,.055,bright,Y,64)
     dome(x,top,z,r)
     h=top+.21*r
@@ -130,7 +166,9 @@ for x in [-2.045,-1.045]:
 marker('HEATER',-1.542,1.06,2.815,.81)
 sweep('Steam service',[(-1.56,.31,4.05),(-1.56,.31,3.18),(-1.56,.72,3.18),(-1.56,.72,2.76)],.046,steel)
 valve((-1.56,.31,3.59),Z,.05,orange)
-gauge(-2.52,.926,2.42)
+gauge(-2.52,.926,2.42,False)
+gauge(-1.553,1.393,2.863,False)
+rod('Thermowell',(-1.553,1.21,2.863),(-1.553,1.21,2.734),.033,steel)
 # Keep the mixer takeoff at the original bay coordinates.
 sweep('Heated supply',[(-1.045,1.32,2.42),(-.65,1.32,2.42),(-.65,4.02,2.42),
                        (.68,4.02,2.42)],.075,steel,.15,24)
@@ -153,7 +191,9 @@ for s in sides:
     cyl('Gearhead',(x,1.5,.21),.163,.08,steel,Y,24)
     cyl('Metering head',(x,.638,.32),.185,.344,cast,Z,24)
     cyl('Diaphragm',(x,.638,.511),.142,.067,bright,Z,24)
-    cyl('Suction',(x,.955,.21),.046,.437,steel)
+    cyl('Stroke guard',(x,.938,.21),.086,.224,glaze,Y,28)
+    for h in [.838,1.044]:cyl('Gland',(x,h,.21),.096,.032,steel,Y,28)
+    for dx in [-.106,.106]:cyl('Tie rod',(x+dx,.931,.21),.013,.26,cast)
     cyl('Inlet',(x,1.26,.111),.058,.22,bright,Z)
 marker('DOSING',-1.88,1.33,.082,.45)
 sweep('Injection header',[(-1.49,.638,.32),(-3.64,.638,.32),(-3.64,.67,.32)],.041,steel,.01)
@@ -179,14 +219,18 @@ for s in sides:
 marker('PROCESS',cx,.88,1.394,1.09)
 dome(cx,3.48,cz,1.224)
 probe('LT',3.52,1.31,.75)
+cyl('Rotary union',(cx,2.702,cz),.118,.128,cast,Y,32)
+drive('WashHead',(cx,2.38,cz),'spinY',.74)
+cyl('Rotor neck',(0,.228,0),.092,.175,polish,Y,32)
 for j in range(12):
     a,b=[pi*(k/12-.5) for k in [j,j+1]]
-    rod('Spray ball',(cx,2.38+.211*sin(a),cz),(cx,2.38+.211*sin(b),cz),
-        .211*cos(a),bright,24,.211*cos(b))
+    rod('Spray ball',(0,.211*sin(a),0),(0,.211*sin(b),0),
+        .211*cos(a),polish,32,.211*cos(b))
 for j in range(12):
     a=j*pi/6
     def jet(t):
-        return (cx+t*cos(a),2.38-(.68 if j%2 else 1.18)*t*t,cz+t*sin(a))
+        return (t*cos(a),-(.68 if j%2 else 1.18)*t*t,t*sin(a))
+    rod('Jet nozzle',jet(.187),jet(.237),.036,dark,12)
     for k in range(2,11):
         rod('Spray',jet(k*.1),jet(k*.1+.066),.016,aqua,6)
 
@@ -212,7 +256,7 @@ marker('FILTER',1.08,.977,2.98,.6)
 cyl('Flow meter',(1.73,.67,2.98),.107,.31,steel,X)
 for x in [1.56,1.9,2.15]:collar((x,.67,2.98),X,.063)
 probe('FT',1.73,.67,3.04)
-gauge(1.73,.977,2.98)
+gauge(1.73,.977,2.98,False)
 probe('CT',3.83,1.89,3.034)
 valve((3.29,.67,2.98),X,.064,blue)
 for y in [1.14,2.51]:cyl('Recovery band',(3.83,y,2.98),.067,.16,recovery)
@@ -242,6 +286,57 @@ for dx,c in [(-.31,green),(0,red),(.31,amber)]:
     cyl('Bezel',(x+dx,1.262,4.061),.128 if not dx else .064,.047,amber if not dx else dark,Z,32)
     cyl('Pushbutton',(x+dx,1.262,4.125),.089 if not dx else .044,.092,c,Z,32)
 for i in range(7):box('Vent',(x-.349,.563+.039*i,4.041),(.322,.017,.01),dark)
+box('HMI scan track',(x,1.592,4.116),(.773,.02,.008),dark)
+drive('HMI',(x,1.592,4.122),'scan',1.8,.319)
+box('Cycle cursor',(0,0,0),(.123,.022,.007),aqua)
+
+for i,pivot in enumerate(floats):
+    speed=.32+.06*i
+    stroke=.048 if i==0 else .076
+    drive('Float'+str(i),pivot,'lift',speed,stroke,i)
+    cyl('Level shuttle',(0,0,0),.044,.103,polish,Y,24)
+    cyl('Level band',(0,0,0),.045,.056,blue,Y,24)
+    if 0<i<4:
+        depth=levels[i]-.76
+        drive('Solution'+str(i),(xs[i],.76,-3),'level',speed,stroke/depth,i)
+        cyl('Solution',(0,depth/2,0),.593,depth,fluids[i],Y,64)
+
+for i,x in enumerate([-2.27,-1.49]):
+    drive('Plunger'+str(i),(x,.935,.21),'lift',4.2,.052,i*pi)
+    cyl('Metering rod',(0,0,0),.034,.341,polish,Y,24)
+    cyl('Stroke collar',(0,0,0),.072,.051,polish,Y,24)
+    cyl('Stroke index',(0,0,0),.073,.018,blue,Y,24)
+
+for name,x,z,speed in [('SupplyRotor',-2.89,2.42,3.31),('ReturnRotor',2.53,2.98,3.84)]:
+    drive(name,(x,.67,z+.123),'spinZ',speed)
+    cyl('Rotor hub',(0,0,0),.067,.06,polish,Z,32)
+    cyl('Lock nut',(0,0,.034),.034,.017,cast,Z,6)
+    for j in range(6):
+        a=j*pi/3
+        def vane(t):
+            r=.057+.127*t
+            return (r*cos(a+.47*t),r*sin(a+.47*t),0)
+        sweep('Curved vane',[vane(k/5) for k in range(6)],.016,polish,.008)
+
+for i,(u,h,v) in enumerate([(-2.52,.926,2.42),(-1.553,1.393,2.863),(1.73,.977,2.98)]):
+    drive(['SupplyDial','HeaterDial','ReturnDial'][i],(u,h,v+.058),'dial',1.02+i*.23,.23,i)
+    rod('Dial needle',(-.012,-.023,0),(.036,.077,0),.008,red,8)
+    cyl('Gauge pivot',(0,0,.007),.017,.014,polish,Z,16)
+
+# Visible flow wheel downstream of the fixed basket strainer.
+p.group('cipMeter','08 | Return flow sight glass')
+cyl('Flow wheel housing',(2.116,.67,2.98),.162,.153,cast,Z,32)
+cyl('Flow wheel recess',(2.116,.67,3.059),.135,.009,dark,Z,32)
+cyl('Flow glass',(2.116,.67,3.119),.136,.01,glaze,Z,32)
+drive('FlowWheel',(2.116,.67,3.089),'spinZ',-2.42)
+cyl('Flow hub',(0,0,0),.034,.044,polish,Z,20)
+for j in range(5):
+    a=j*2*pi/5
+    box('Flow paddle',(.071*cos(a),.071*sin(a),0),(.094,.033,.02),polish,.006).rotation_euler.y=-a
+
+(p.project/'src'/'cip-motion.json').write_text(json.dumps(motions,indent=2)+'\n',encoding='utf8')
+scene.frame_end=720
+bpy.context.scene.frame_set(1)
 bpy.context.view_layer.update()
 p.export_web('cip.bin')
 scene.world=bpy.data.worlds.new('Studio')

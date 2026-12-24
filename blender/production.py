@@ -161,11 +161,11 @@ def valve(p,axis,r,c):
     cyl('Position cap',p+Y*.458,.089,.036,dark)
     box('Valve position',p+Y*.49,(.123,.03,.048),c)
 
-def gauge(x,y,z):
+def gauge(x,y,z,needle=True):
     cyl('Gauge stem',(x,y-.141,z),.022,.248)
     cyl('Manometer rim',(x,y,z),.133,.083,dark,Z,24)
     cyl('Dial',(x,y,z+.045),.113,.013,white,Z,24)
-    rod('Dial needle',(x-.017,y-.02,z+.056),(x+.055,y+.067,z+.056),.007,red,8)
+    if needle:rod('Dial needle',(x-.017,y-.02,z+.056),(x+.055,y+.067,z+.056),.007,red,8)
     for i in range(7):
         a=i*pi/6
         cyl('Dial tick',(x+.091*cos(a),y+.091*sin(a),z+.058),.007,.009,black,Z,6)

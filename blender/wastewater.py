@@ -201,7 +201,6 @@ for i in range(6):
     a=i*pi/3
     rod('Cage',polar(x,z,.516,a,5.21),polar(x,z,.516,a,5.92),.015,gold)
 cyl('Drive table',(x,5.22,z),.535,.097,cast,Y,48)
-cyl('Central shaft',(x,3.28,z),.099,4.69,steel)
 drive(x,5.733,z,Y,.109,silver)
 for a in [angle-.81,angle+1.94]:
     pt=polar(x,z,1.23,a,5.122)
@@ -372,8 +371,6 @@ for s in sides:
     box('Flotation rim',(x,2.351,z+s*.775),(3.32,.114,.113),silver)
     box('Section',(x,1.874,z+s*.778),(3.169,.88,.032),window if s>0 else cast)
     box('Lower rim',(x,1.397,z+s*.776),(3.31,.094,.095),steel)
-    cyl('Roller',(x+s*1.286,2.281,z),.102,1.712,cast,Z,28)
-    for i in range(21):cyl('Comb',(x+s*1.286,2.281,z-.71+.07*i),.122,.021,bright,Z)
 detail.hopper(x,z,3.23,1.553,.491,1.426,cast)
 box('Water',(x,1.793,z),(3.127,.751,1.53),smoke)
 detail.ripple(x,2.167,z,3.135,1.45,foam)
@@ -437,16 +434,12 @@ for v in [z-1.08,z+1.08]:
     for j in range(8):
         a=j*pi/4
         cyl('Fastener',(x+.336*sin(a),2.461+.336*cos(a),v+.132),.031,.064,dark,Z,6)
-cyl('Sludge auger',(x,2.461,z),.244,2.22,graphite,Z,36)
 cyl('Basket',(x,2.461,z),.366,2.116,window,Z,48)
 for i in range(6):
     cyl('Hoop',(x,2.461,z-1+i*.4),.377,.061,silver,Z,40)
 for i in range(8):
     a=i*pi/4
     cyl('Tie bar',(x+.372*sin(a),2.461+.372*cos(a),z),.024,2.218,steel,Z,8)
-for j in range(106):
-    def auger(i):return (x+.285*sin(i*pi/10),2.461+.285*cos(i*pi/10),z-1.055+i*.02)
-    rod('Flight',auger(j),auger(j+1),.062,cast,8)
 drive(x,2.461,z+1.326,Z,.157)
 detail.hopper(x,z-.916,.762,.765,2.753,3.42,cast)
 detail.hopper(x,-4.592,.914,.836,.159,.732,cast)
@@ -503,9 +496,98 @@ pipe([(1.86,3.386,-4.494),(1.86,3.386,-4.026),(1.86,.298,-4.026),(4.544,.298,-4.
 pipe([(3.749,3.125,-6.991),(4.328,3.125,-6.991),(4.328,.036,-6.991)],returning,.072,('XV-205',1,1.444))
 arrow((4.878,3.491,-6.44),(5.343,3.491,-6.44),feed)
 arrow((.072,2.384,-1.62),(.072,1.905,-1.62),returning)
-# Convert the assembly-local coordinates once, preserving the animated pivot.
+# Fixed guards around the motor cooling fans.
+fans=[(-3.619,.342,-1.718,.142),(-3.619,.342,-.658,.142),
+      (7.891,.486,.353,.196),(7.891,.486,1.566,.196)]
+group('wwGuards','11 | Motor guards')
+for u,h,v,r in fans:
+    cyl('Rear grille',(u-.032,h,v),r,.024,graphite,X,32)
+    for i in range(32):
+        def rim(a):return (u+.036,h+r*cos(a),v+r*sin(a))
+        rod('Fan guard',rim(i*tau/32),rim((i+1)*tau/32),.009,cast,6)
+        if i%8==0:
+            rod('Grille bar',(u+.036,h,v),rim(i*tau/32),.005,cast,6)
+            rod('Guard leg',rim(i*tau/32),Vector(rim(i*tau/32))-.073*X,.009,cast,6)
+
+# Static meshes use the site offset. The rotating batches below use local pivots.
 for key,ob,mat in p.objects:
     if key not in ('wwRake','wwImpeller'):ob.location+=xyz((offset,0,0))
+polished=material('Machined stainless','d9e3e8','inox',.19)
+motions={}
+def motion(key,axis,speed,travel=False,phase=0):
+    root=p.groups[key]
+    x,y,z=root.location
+    origin=[round(v,6) for v in (x,z,-y)]
+    motions[key]=dict(origin=origin,axis=list(axis),speed=speed,travel=travel,phase=phase)
+    time=f'((frame-1)*{scene.render.fps_base/scene.render.fps!r})'
+    if travel:
+        for i,d in enumerate(xyz(axis)):
+            if d:
+                root.driver_add('location',i).driver.expression=f'{root.location[i]}+{d}*(({phase}+{speed}*{time})%1)'
+    else:
+        root.rotation_mode='AXIS_ANGLE'
+        root.rotation_axis_angle=(0,*xyz(axis))
+        root.driver_add('rotation_axis_angle',0).driver.expression=f'{speed}*{time}'
+
+motion('wwRake',Y,.23)
+motion('wwImpeller',axis,1.6)
+for i in range(4):
+    key='wwScreen'+str(i)
+    group(key,'12 | Screen rake '+str(i),(-7.59+offset,1.893,7.408))
+    cyl('Lifting bar',(0,0,0),.031,.884,polished,X,8)
+    for j in range(11):
+        box('Rake tooth',((j-5)*.078,0,.029),(.028,.034,.065),steel,.004)
+    motion(key,Vector((0,1.265,-.412)),.135,True,i/4)
+
+for i,s in enumerate(sides):
+    key='wwRoller'+str(i)
+    group(key,'13 | Dissolved air roller '+str(i),(-6.046+s*1.286+offset,2.281,-1.188))
+    cyl('Roller',(0,0,0),.102,1.712,graphite,Z,32)
+    for j in range(21):cyl('Comb',(0,0,-.71+.07*j),.122,.021,polished,Z,28)
+    for j in range(4):
+        a=j*pi/2
+        cyl('Skimmer rail',(.121*cos(a),.121*sin(a),0),.018,1.464,steel,Z,8)
+        cyl('Hub bolt',(.071*cos(a),.071*sin(a),.862),.014,.024,bright,Z,6)
+    motion(key,Z,-1.34)
+
+group('wwAgitator','14 | Reactor agitator',(-4.74+offset,3.28,-5.64))
+cyl('Central shaft',(0,0,0),.099,4.69,steel)
+cyl('Drive hub',(0,-.91,0),.183,.32,polished,Y,32)
+for j in range(3):
+    a=tau*j/3
+    arm=Vector((cos(a),0,sin(a)))
+    rod('Agitator arm',-.91*Y,arm*.91-.91*Y,.043,polished)
+    blade=box('Pitched blade',arm*.796-.91*Y,(.493,.223,.077),polished,.016)
+    blade.rotation_euler=(.44,0,-a)
+motion('wwAgitator',Y,.69)
+
+for i,(u,h,v,r) in enumerate(fans):
+    key='wwFan'+str(i)
+    group(key,'15 | Motor cooling fan '+str(i),(u+offset,h,v))
+    cyl('Fan hub',(0,0,0),r*.27,.053,polished,X,24)
+    for j in range(6):
+        a=tau*j/6
+        blade=box('Fan vane',(0,.54*r*cos(a),.54*r*sin(a)),(.018,.674*r,.243*r),polished,.005)
+        blade.rotation_euler.x=a
+    motion(key,X,5.3+i*.32)
+
+group('wwAuger','16 | Dewatering screw',(6.472+offset,2.461,-6.769))
+cyl('Sludge auger',(0,0,0),.174,2.22,graphite,Z,36)
+# Continuous flight with a decreasing pitch toward the cake chute.
+verts=[];faces=[]
+for j in range(193):
+    t=j/192
+    a=tau*(4*t+1.4*t*t)
+    for r,b in [(.17,-.021),(.34,-.021),(.34,.021),(.17,.021)]:
+        verts.append((r*sin(a),r*cos(a),1.008*(2*t-1)+b))
+    if j:
+        for k in range(4):
+            m=(j-1)*4+k
+            n=(j-1)*4+(k+1)%4
+            faces.append((m,n,n+4,m+4))
+mesh('Screw flight',verts,faces+[(3,2,1,0),(768,769,770,771)],polished,smooth=range(len(faces)))
+motion('wwAuger',Z,1.08)
+(p.project/'src'/'plant-motion.json').write_text(json.dumps(motions,indent=2)+'\n',encoding='utf8')
 valves={tag:(round(u+offset,4),h,v,r) for tag,(u,h,v,r) in valves.items()}
 
 for tag,(x,h,z,r) in valves.items():

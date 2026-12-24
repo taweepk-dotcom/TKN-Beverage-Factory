@@ -170,10 +170,14 @@ for file,offset in [('TKN-Wastewater',(56,-.685,11))]:
         dst.collections=[n for n in src.collections if ' | ' in n]
     parent=bpy.data.collections.new(file)
     scene.collection.children.link(parent)
+    # Keep the screen's driven translation relative to its local foundation.
+    site=bpy.data.objects.new('Treatment foundation origin',None)
+    parent.objects.link(site)
+    site.location=xyz(offset)
     for collection in dst.collections:
         parent.children.link(collection)
         for ob in collection.objects:
-            if not ob.parent:ob.location+=xyz(offset)
+            if not ob.parent:ob.parent=site
 group('context','06 | Road context')
 box('Production slab',(0,-.31,1),(54,.62,27),concrete)
 box('Landscaping',(55,-.982,2),(25,.24,24),material('Lawn','8aaa72'))
